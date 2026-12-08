@@ -1,7 +1,6 @@
-import { serverCopy, copy, translate, languageEvents } from './i18n.js';
+import { serverCopy, copy, setCopy, translate, languageEvents } from './i18n.js';
 import {
   $,
-  api,
   state,
   events,
   el,
@@ -14,12 +13,16 @@ import {
   toast,
 } from './store.js';
 
-let data;
-let revision = 0;
 let plotInitialized = false;
 let plotted;
 
-const colors = { line: '#7760f4', gap: '#e48932', spot: '#db4163', DBD: '#a999f63d', other: '#75a8e626' };
+const colors = {
+  line: '#1F7897', gap: '#e48932', spot: '#db4163',
+  TAD: '#1F789714', 'Proline-rich': '#1F789714', DBD: '#ED69681A',
+  TET: '#1F789714', 'C-terminal': '#1F789714', other: '#1F789714',
+  NLS: '#1F7897',
+};
+const domainLabels = { TAD: 'TAD', 'Proline-rich': 'PRR', DBD: 'DBD', TET: 'TD', 'C-terminal': 'CTD' };
 
 function theme(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -91,6 +94,12 @@ function domainShapes(positions) {
     if (domain.name !== 'DBD' && !$('other-domains').checked) continue;
     const span = positions.slice(domain.col_start - 1, domain.col_end).filter((value) => value != null);
     if (!span.length) continue;
+    if (domain.name === 'NLS') {
+      const x = (span[0] + span.at(-1)) / 2;
+      shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: x, x1: x, y0: 0, y1: 0.22, line: { color: colors.NLS, width: 2, dash: 'dot' } });
+      annotations.push({ x, y: 0.24, xref: 'x', yref: 'paper', text: 'NLS', showarrow: false, font: { color: colors.NLS, size: 10 }, captureevents: false });
+      continue;
+    }
     shapes.push({
       type: 'rect',
       layer: 'below',
@@ -105,12 +114,12 @@ function domainShapes(positions) {
     });
     annotations.push({
       x: (span[0] + span.at(-1)) / 2,
-      y: 0.82,
+      y: 0.08,
       xref: 'x',
       yref: 'paper',
-      text: domain.name,
+      text: domainLabels[domain.name] || domain.name,
       showarrow: false,
-      font: { color: theme('--accent-text'), size: 11 },
+      font: { color: domain.name === 'DBD' ? '#B84A4A' : theme('--accent-text'), size: 11 },
       captureevents: false,
     });
   }
@@ -130,16 +139,31 @@ function domainShapes(positions) {
   return { shapes, annotations };
 }
 
+function metricValues(columns, metric, windowSize) {
+  const values = columns.map((column) => column[metric]);
+  if (windowSize === 1) return values;
+  const radius = Math.floor(windowSize / 2);
+  return values.map((_, index) => {
+    const start = Math.max(0, index - radius);
+    const end = Math.min(values.length, index + radius + 1);
+    const sum = values.slice(start, end).reduce((total, value) => total + value, 0);
+    return sum / (end - start);
+  });
+}
+
 async function plot() {
-  if (!state.analysis || !window.Plotly || !data) return;
-  const analysisId = state.analysis.analysis.id;
+  const analysis = state.analysis;
+  if (!analysis || !window.Plotly) return;
+  const analysisId = analysis.analysis.id;
   const chart = $('chart');
   const positions = coordinatePositions();
   const indices = positions.map((position, i) => (position == null ? null : i)).filter((i) => i !== null);
   const x = indices.map((i) => positions[i]);
-  const metric = $('metric').selectedOptions[0].textContent;
+  const metricSelect = $('metric');
+  const metric = metricSelect.selectedOptions[0].textContent;
   const columnLabel = translate(copy('Kolom'));
   const windowSize = Number($('smoothing').value);
+  const data = metricValues(analysis.columns, metricSelect.value, windowSize);
   const threshold = Number($('threshold').value) / 100;
   const points = indices.map((i) => i + 1);
   const conservation = indices.map((i) => (data[i] >= threshold ? data[i] * 100 : null));
@@ -156,7 +180,7 @@ async function plot() {
     },
     {
       x,
-      y: indices.map((i) => state.analysis.columns[i].gap_fraction * 100),
+      y: indices.map((i) => analysis.columns[i].gap_fraction * 100),
       customdata: points,
       mode: 'lines',
       name: translate(copy('Fraksi gap')),
@@ -165,18 +189,21 @@ async function plot() {
       hovertemplate: `Gap %{y:.1f}%<br>${columnLabel} %{customdata}<extra></extra>`,
     },
   ];
-  const spots = state.analysis.annotations.hotspots.filter((spot) => positions[spot.col - 1] != null);
+  const spots = analysis.annotations.hotspots.filter((spot) => positions[spot.col - 1] != null);
   if (state.hotspots && spots.length)
     traces.push({
       x: spots.map((spot) => positions[spot.col - 1]),
       y: spots.map((spot) => data[spot.col - 1] * 100),
       customdata: spots.map((spot) => spot.col),
-      text: spots.map((spot) => `${spot.common.join(' / ')} · ${translate(copy(spot.type))}`),
+      text: spots.map((spot) => `${spot.ref}${spot.pos}`),
       name: translate(copy('Hotspot kanker')),
-      mode: 'markers',
+      mode: 'markers+text',
       type: 'scatter',
-      marker: { size: 8, color: colors.spot, line: { width: 1.2, color: 'white' } },
-      hovertemplate: `%{text}<br>${columnLabel} %{customdata}<extra></extra>`,
+      cliponaxis: false,
+      textposition: 'top center',
+      textfont: { color: '#B84A4A', size: 9 },
+      marker: { size: 7, color: colors.spot, line: { width: 1.2, color: 'white' } },
+      hovertemplate: `%{text} · %{customdata}<extra></extra>`,
     });
   const axis = {
     title: { text: translate(copy(state.coordinate === 'column' ? 'Kolom alignment' : 'Nomor residu')), standoff: 6 },
@@ -195,19 +222,19 @@ async function plot() {
   const layout = {
     xaxis: axis,
     yaxis: {
-      range: [-5, 107],
+      range: [-5, 120],
       fixedrange: true,
       ticksuffix: '%',
       gridcolor: theme('--chart-grid'),
       zerolinecolor: theme('--chart-grid'),
     },
     uirevision: `${analysisId}/${state.coordinate}`,
-    datarevision: `${windowSize}/${threshold}/${state.hotspots}`,
+    datarevision: `${analysisId}/${metricSelect.value}/${windowSize}/${threshold}/${state.hotspots}`,
     paper_bgcolor: 'transparent',
     plot_bgcolor: theme('--surface'),
     dragmode: 'zoom',
     hovermode: 'closest',
-    margin: { t: 34, r: 16, b: 52, l: 45 },
+    margin: { t: 48, r: 16, b: 52, l: 45 },
     font: { family: 'Inter, sans-serif', size: 11, color: theme('--muted') },
     legend: { orientation: 'h', x: 0, y: 1.12, font: { size: 10 } },
     ...domainShapes(positions),
@@ -228,41 +255,26 @@ async function plot() {
   });
 }
 
-function drawChart() {
+export function drawChart() {
   plot().catch((error) => toast(copy('Grafik tidak dapat digambar. {0}', serverCopy(error.message)), true));
-}
-
-async function loadMetric() {
-  if (!state.analysis) return;
-  const version = ++revision;
-  const { id } = state.analysis.analysis;
-  const metric = $('metric').value;
-  const windowSize = $('smoothing').value;
-  try {
-    const result = await api(`/analyses/${id}/conservation?window=${windowSize}&metric=${metric}`);
-    if (revision !== version || state.analysis?.analysis.id !== id) return;
-    data = result.values;
-    drawChart();
-  } catch (error) {
-    toast(serverCopy(error.message), true);
-  }
 }
 
 export function renderConservation() {
   const summary = state.analysis.summary;
+  setCopy($('conservation-description'), copy('Konservasi residu dari alignment {0} sekuens.', summary.n_seq));
   $('conservation-stats').replaceChildren(
     metricCard(copy('Kolom identik'), `${summary.fully_identical_columns} / ${summary.aln_length}`),
     metricCard(copy('Identitas di DBD'), percent(summary.mean_identity_dbd)),
     metricCard(copy('Identitas di luar DBD'), percent(summary.mean_identity_other)),
   );
   renderHotspots();
-  loadMetric();
+  drawChart();
 }
 
 export function initConservation() {
   languageEvents.addEventListener('change', drawChart);
-  $('metric').addEventListener('change', loadMetric);
-  $('smoothing').addEventListener('change', loadMetric);
+  $('metric').addEventListener('change', drawChart);
+  $('smoothing').addEventListener('change', drawChart);
   $('threshold').addEventListener('input', (event) => {
     $('threshold-value').value = `${event.target.value}%`;
     drawChart();

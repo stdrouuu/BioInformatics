@@ -9,11 +9,11 @@
     <link rel="icon" href="/static/icon.svg?v=2" type="image/svg+xml" sizes="any" />
     <link rel="shortcut icon" href="/static/favicon.ico?v=2" />
     <link rel="icon" href="/static/favicon.png?v=2" type="image/png" sizes="64x64" />
-    <link rel="stylesheet" href="/static/css/app.css?v=18" />
+    <link rel="stylesheet" href="/static/css/app.css?v=34" />
     <script defer src="/static/vendor/3Dmol-min.js"></script>
     <script defer src="/static/vendor/plotly.min.js"></script>
     <script async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
-    <script type="module" src="/static/js/main.js?v=16"></script>
+    <script type="module" src="/static/js/main.js?v=35"></script>
   </head>
   <body>
     <a class="skip" href="#landing-content">Lewati ke konten</a>
@@ -401,7 +401,10 @@
       <main class="ws-main">
         <div class="page-head">
           <div class="head-copy">
-            <h1 id="page-heading">Mulai dari sini</h1>
+            <div class="page-title">
+              <h1 id="page-heading">Mulai dari sini</h1>
+              <span id="analysis-project-name" class="analysis-project-name" hidden></span>
+            </div>
             <p id="page-subtitle">Mulai analisis protein p53 atau kelola data Anda.</p>
           </div>
           <div class="head-actions">
@@ -482,8 +485,8 @@
                   </label>
                   <div class="dropzone fasta-drop" id="fasta-drop" role="button" tabindex="0" aria-label="Pilih atau seret berkas FASTA">
                     <span class="drop-icon"><i data-lucide="upload" aria-hidden="true"></i></span>
-                    <strong>Seret dan lepaskan berkas FASTA</strong>
-                    <span>atau <b>pilih dari perangkat</b></span>
+                    <strong>Unggah berkas FASTA</strong>
+                    <span>Seret berkas ke sini atau <b>pilih berkas</b></span>
                     <small>.fasta · .fa · .faa · .fna · .fas · .txt · Maks. 5 MiB</small>
                   </div>
                   <input type="file" id="fasta-file" accept=".fasta,.fa,.faa,.fna,.fas,.txt" hidden />
@@ -511,7 +514,7 @@
                   <div><h2>Pilih sekuens</h2><p class="muted">Minimal tiga sekuens per alignment.</p></div>
                 </div>
                 <div class="checks" id="sequence-options" aria-label="Pilih sekuens untuk analisis"></div>
-                <div class="sequence-legend" aria-label="Keterangan jenis sekuens">
+                <div class="sequence-legend" id="sequence-source-legend" aria-label="Keterangan jenis sekuens" hidden>
                   <span><i class="dataset-dot" aria-hidden="true"></i>Dataset TP53</span>
                   <span><i class="upload-dot" aria-hidden="true"></i>Unggahan</span>
                 </div>
@@ -563,7 +566,6 @@
                 <section class="card">
                   <header class="card-head">
                     <div><h2>Komposisi kolom alignment</h2><p>Sebaran kolom identik, bervariasi, dan gap.</p></div>
-                    <span class="head-ico"><i data-lucide="chart-column-increasing" aria-hidden="true"></i></span>
                   </header>
                   <div class="card-body donut-wrap">
                     <div class="donut3" id="summary-donut"></div>
@@ -588,14 +590,12 @@
               <section class="card">
                 <header class="card-head">
                   <div><h2>Matriks identitas</h2><p>Gap tunggal dihitung sebagai perbedaan. Gap ganda dan residu ambigu dikeluarkan.</p></div>
-                  <span class="head-ico"><i data-lucide="table" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body table-scroll" id="summary-matrix"></div>
               </section>
               <section class="card">
                 <header class="card-head">
                   <div><h2>Temuan utama</h2><p>Interpretasi otomatis dari hasil alignment.</p></div>
-                  <span class="head-ico"><i data-lucide="sparkles" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body stack" id="summary-insights"></div>
               </section>
@@ -682,7 +682,7 @@
             <div class="tab-panel" id="tab-conservation" data-tab="conservation" role="tabpanel" hidden>
               <section class="card conserved-regions">
                 <header class="card-head">
-                  <div><h2>Wilayah konservatif</h2><p>Petakan residu yang bertahan di sepanjang alignment.</p></div>
+                  <div><h2>Wilayah konservatif</h2><p id="conservation-description"></p></div>
                   <label class="toggle"><input type="checkbox" id="hotspot-toggle" checked /> Hotspot kanker</label>
                 </header>
                 <div class="card-body stack">
@@ -708,7 +708,7 @@
                   </div>
                   <div id="chart" class="conservation-chart" aria-label="Grafik konservasi residu dan fraksi gap"></div>
                   <div class="chart-options">
-                    <label><input type="checkbox" id="other-domains" /> Tampilkan domain lain</label>
+                    <label><input type="checkbox" id="other-domains" checked /> Tampilkan domain lain</label>
                     <button type="button" class="btn text sm" id="chart-reset">Reset rentang</button>
                   </div>
                 </div>
@@ -716,7 +716,6 @@
               <section class="card">
                 <header class="card-head">
                   <div><h2>Hotspot mutasi kanker</h2><p>Varian yang dilaporkan pada manusia dan residu acuan di setiap spesies.</p></div>
-                  <span class="head-ico"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body table-wrap" id="hotspots"></div>
               </section>
@@ -726,7 +725,6 @@
               <section class="card structure-card">
                 <header class="card-head">
                   <div><h2>Struktur 3D</h2><p>Putar model p53 dan klik residu untuk menelusuri posisinya.</p></div>
-                  <span class="head-ico"><i data-lucide="package" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body">
                   <div class="model-panel">
@@ -788,8 +786,8 @@
         <!-- REPORT -->
         <section class="page" id="page-report" hidden>
           <section class="card" id="report-empty">
-            <div class="empty">
-              <span class="e-ico"><i data-lucide="file-text" aria-hidden="true"></i></span>
+            <div class="project-empty analysis-empty-state">
+              <span class="project-empty-icon"><i data-lucide="file-text" aria-hidden="true"></i></span>
               <h3>Belum ada laporan</h3>
               <p>Jalankan analisis terlebih dahulu untuk membuat ringkasan dan mengekspor hasil.</p>
             </div>
@@ -799,7 +797,6 @@
               <section class="card insight">
                 <header class="card-head">
                   <div><h2>Apa yang ditunjukkan data?</h2><p>Ringkasan temuan dari alignment yang dipilih.</p></div>
-                  <span class="head-ico"><i data-lucide="sparkles" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body stack">
                   <div id="insights"></div>
@@ -809,7 +806,6 @@
               <section class="card">
                 <header class="card-head">
                   <div><h2>Ekspor hasil</h2><p id="report-meta" class="muted"></p></div>
-                  <span class="head-ico"><i data-lucide="file-down" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body stack">
                   <div class="info-rows" id="report-facts"></div>

@@ -141,7 +141,22 @@ def load_result(db, analysis_id):
 
 def load_blast(db, analysis_id):
     row = db.execute("SELECT payload FROM blast_run WHERE analysis_id=?", (analysis_id,)).fetchone()
-    return decode(row["payload"]) if row else None
+    if row:
+        return decode(row["payload"])
+    result = load_result(db, analysis_id)
+    if result:
+        return demo_blast(result["sequences"])
+    return None
+
+
+def demo_blast(sequences):
+    required = {accession for accession, _, _ in SPECIES}
+    presets = {item["accession"]: item["organism"] for item in sequences if item["source"] == "preset"}
+    example_file = PRESET / "blast_sample.xml"
+    if not required.issubset(presets) or not example_file.exists():
+        return None
+    example = parse_blast_xml(example_file.read_bytes(), presets)
+    return dict(example, filename=example_file.name, sample=True)
 
 
 def record_failure(database, analysis_id, error):
@@ -152,19 +167,13 @@ def record_failure(database, analysis_id, error):
         )
 
 
-def finish_analysis(database, analysis_id, sequences, mode, params, uploaded, sample_blast=False):
+def finish_analysis(database, analysis_id, sequences, mode, params, uploaded):
     with database.connect() as db:
         db.execute("UPDATE analysis SET status='running' WHERE id=?", (analysis_id,))
     try:
         result = run_analysis(sequences, mode, params, uploaded)
         summary = result["summary"]
-        example = None
-        example_file = PRESET / "blast_sample.xml"
-        if sample_blast and example_file.exists():
-            example = parse_blast_xml(
-                example_file.read_bytes(), {item["accession"]: item["organism"] for item in sequences}
-            )
-            example.update(filename=example_file.name, sample=True)
+        example = demo_blast(sequences)
         with database.connect() as db:
             db.execute(
                 "INSERT INTO alignment VALUES (?,?,?,?)",
@@ -215,10 +224,7 @@ def start_analysis(database, workspace, sequences, mode, params, name, uploaded,
             "INSERT INTO analysis(workspace_id,name,mode,input_hash,params,status) VALUES (?,?,?,?,?,'pending')",
             (workspace, name, mode, fingerprint, encode(params)),
         ).lastrowid
-    is_demo = (
-        mode == "preset" and len(sequences) == len(SPECIES) and all(item["source"] == "preset" for item in sequences)
-    )
-    args = (database, analysis_id, sequences, mode, params, uploaded, is_demo)
+    args = (database, analysis_id, sequences, mode, params, uploaded)
     if background and uploaded is None and (sum(item["length"] for item in sequences) > 6_000 or len(sequences) > 10):
         background.add_task(run_in_background, *args)
     else:

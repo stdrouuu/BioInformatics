@@ -38,8 +38,7 @@ const clustal = [
 const CELL = 21;
 const ROW = 25;
 
-export function speciesName(sequence) {
-  const dot = el('span', { class: 'dot', style: `--species:${sequence.color || '#897bc2'}` });
+export function speciesLabel(sequence) {
   const organism = sequence.organism || sequence.description?.match(/\[([^\]]+)\]/)?.[1] || null;
   const commonNames = {
     'Homo sapiens': copy('Manusia'),
@@ -51,9 +50,14 @@ export function speciesName(sequence) {
     'Macaca mulatta': copy('Macaque rhesus'),
     'Sus scrofa': copy('Babi'),
   };
-  const label = sequence.label === sequence.accession
+  return sequence.label === sequence.accession
     ? commonNames[organism] || sequence.label
     : sequenceLabel(sequence);
+}
+
+export function speciesName(sequence) {
+  const organism = sequence.organism || sequence.description?.match(/\[([^\]]+)\]/)?.[1] || null;
+  const dot = el('span', { class: 'dot', style: `--species:${sequence.color || '#897bc2'}` });
   return el(
     'div',
     { class: 'species' },
@@ -61,7 +65,7 @@ export function speciesName(sequence) {
     el(
       'span',
       { class: 'species-text' },
-      el('strong', {}, label),
+      el('strong', {}, speciesLabel(sequence)),
       organism ? el('em', {}, organism) : null,
     ),
   );
@@ -297,7 +301,7 @@ export function renderAlignment() {
             'span',
             {
               class: `heat${pair.identity > 0.94 ? ' dark-text' : ''}`,
-              style: `--strength:${100 - pair.identity * 74}%`,
+              style: `--strength:${225 - pair.identity * 180}%`,
               title: copy('Identitas seluruh kolom pasangan {0} · Kemiripan {1}', percent(pair.identity_alignment), percent(pair.similarity)),
             },
             percent(pair.identity),
@@ -306,6 +310,7 @@ export function renderAlignment() {
       ]),
       'matrix',
     ),
+    el('div', { class: 'matrix-legend' }, copy('Rendah'), el('span', { class: 'matrix-gradient', 'aria-hidden': 'true' }), copy('Tinggi')),
   );
   requestPaint();
 }

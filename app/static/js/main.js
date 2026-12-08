@@ -20,8 +20,8 @@ import {
   workspace,
   setWorkspaceId,
 } from './store.js';
-import { initAlignment, renderAlignment, speciesName } from './alignment.js';
-import { initConservation, renderConservation } from './conservation.js';
+import { initAlignment, renderAlignment, speciesLabel, speciesName } from './alignment.js?v=3';
+import { drawChart as drawConservationChart, initConservation, renderConservation } from './conservation.js?v=2';
 import { initHero, initStructure, renderStructure, structureSnapshot } from './structure.js';
 
 let presets = [];
@@ -89,22 +89,36 @@ function projectName(project) {
   return project.defaultName ? copy(defaultProjectName) : project.name;
 }
 
-function setDemoMode(enabled, { renameProject = false } = {}) {
+function setDemoMode(enabled) {
   demoMode = enabled;
   $('page-data').classList.toggle('demo-mode', enabled);
   $('data-upload-panel').hidden = enabled;
   $('dataset-panel').hidden = false;
   $('demo-analysis-controls').hidden = !enabled;
   syncProjectNavigation();
-  if (renameProject && enabled && activeProject() && !activeProject().demoStudy) {
-    Object.assign(activeProject(), {
+}
+
+async function activateDemoProject() {
+  // Projects marked by the old demo flow may actually be user projects whose
+  // names were overwritten. Keep them as regular projects and create a clean demo workspace.
+  projects.forEach((project) => {
+    if (project.demoStudy && !project.demoProject) project.demoStudy = false;
+  });
+  let project = projects.find((item) => item.demoProject);
+  if (!project) {
+    project = {
+      id: crypto.randomUUID(),
       name: demoProjectName,
       defaultName: false,
       demoStudy: true,
-    });
+      demoProject: true,
+      workspaceId: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+    };
+    projects.push(project);
     saveProjects();
-    renderProjects();
   }
+  await activateProject(project.id);
 }
 
 function displayDate(value) {
@@ -143,17 +157,21 @@ function renderProjects() {
       ),
       icon('chevron-right'),
     );
-    open.addEventListener('click', () => {
-      activateProject(project.id);
-    });
     const row = el('div', { class: 'project-row' }, open);
+    row.addEventListener('click', (event) => {
+      if (event.target.closest('.project-delete')) return;
+      void activateProject(project.id);
+    });
     const remove = el('button', {
       type: 'button',
       class: 'icon-button project-delete',
       'aria-label': copy('Hapus proyek {0}', projectName(project)),
       title: copy('Hapus proyek {0}', projectName(project)),
     }, icon('trash'));
-    remove.addEventListener('click', () => deleteProject(project.id));
+    remove.addEventListener('click', (event) => {
+      event.stopPropagation();
+      void deleteProject(project.id);
+    });
     row.append(remove);
     return row;
   }));
@@ -253,14 +271,15 @@ async function activateProject(projectId) {
   uploads = [];
   selectedSequenceIds = new Set(presets.map((sequence) => sequence.id));
   resetAnalysis();
+  renderProjects();
+  openPage('data');
   try {
     uploads = await api('/datasets/uploads');
-    uploads.forEach((sequence) => selectedSequenceIds.add(sequence.id));
+    if (!demoMode) uploads.forEach((sequence) => selectedSequenceIds.add(sequence.id));
     renderUploads();
     renderSequenceOptions();
     renderDataset();
     renderProjects();
-    openPage('data');
   } catch (error) {
     toast(serverCopy(error.message), true);
   }
@@ -289,7 +308,10 @@ function openPage(name) {
     else button.removeAttribute('aria-current');
   });
   const [heading, subtitle] = pageCopy[page];
-  setCopy($('page-heading'), (page === 'data' && activeProject() && projectName(activeProject())) || copy(heading));
+  setCopy($('page-heading'), copy(heading));
+  const titledProject = ['analysis', 'data'].includes(page) ? activeProject() : null;
+  $('analysis-project-name').hidden = !titledProject;
+  setCopy($('analysis-project-name'), titledProject ? copy('— Proyek: {0}', projectName(titledProject)) : '');
   setCopy($('page-subtitle'), copy(subtitle));
   setCopy($('breadcrumb-page'), copy(heading));
   if (page === 'analysis') {
@@ -319,6 +341,7 @@ function openTab(name) {
   document.querySelectorAll('.tab-panel').forEach((panel) => {
     panel.hidden = panel.dataset.tab !== name;
   });
+  if (name === 'conservation') drawConservationChart();
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
@@ -443,22 +466,7 @@ function setupLanguageControls() {
 
 function setupLanding() {
   const demo = async () => {
-    setDemoMode(true, { renameProject: true });
-    if (activeProject()) {
-      setWorkspaceId(activeProject().workspaceId);
-      try {
-        const uploaded = await api('/datasets/uploads');
-        if (uploaded.length) await api('/workspace', { method: 'DELETE' });
-        uploads = [];
-      } catch (error) {
-        toast(serverCopy(error.message), true);
-        return;
-      }
-    }
-    selectedSequenceIds = new Set([...presets, ...uploads].map((sequence) => sequence.id));
-    renderSequenceOptions();
-    renderDataset();
-    renderUploads();
+    await activateDemoProject();
     showApp('data');
   };
   const enter = () => showApp('start');
@@ -523,13 +531,8 @@ function setupRail() {
 }
 
 function setupWorkspaceActions() {
-  const demo = () => {
-    setDemoMode(true, { renameProject: true });
-    if (activeProject()) setWorkspaceId(activeProject().workspaceId);
-    selectedSequenceIds = new Set([...presets, ...uploads].map((sequence) => sequence.id));
-    renderSequenceOptions();
-    renderDataset();
-    renderUploads();
+  const demo = async () => {
+    await activateDemoProject();
     showApp('data');
   };
   $('start-demo')?.addEventListener('click', demo);
@@ -623,7 +626,7 @@ function setBusy(value, stage = 0, text = '') {
 }
 
 function syncRunButton() {
-  const selectedCount = selectedSequenceIds.size;
+  const selectedCount = selectedAvailableIds().length;
   const availableCount = demoMode ? presets.length : presets.length + uploads.length;
   document.querySelectorAll('#run-analysis, #run-analysis-on-page').forEach((button) => {
     button.disabled = busy;
@@ -645,8 +648,14 @@ function updateSequenceSelection(sequence, checked) {
   syncRunButton();
 }
 
+function selectedAvailableIds() {
+  const available = demoMode ? presets : [...presets, ...uploads];
+  return available.filter((sequence) => selectedSequenceIds.has(sequence.id)).map((sequence) => sequence.id);
+}
+
 function renderSequenceOptions() {
   if (!$('sequence-options')) return;
+  $('sequence-source-legend').hidden = demoMode || uploads.length === 0;
   const sequences = demoMode ? presets : [...presets, ...uploads];
   $('sequence-options').replaceChildren(
     ...sequences.map((sequence) => {
@@ -660,7 +669,7 @@ function renderSequenceOptions() {
           'data-sequence-id': sequence.id,
         },
         checkbox,
-        el('span', { class: 'sequence-option-name' }, sequenceLabel(sequence)),
+        el('span', { class: 'sequence-option-name' }, sequence.source === 'upload' ? speciesLabel(sequence) : sequenceLabel(sequence)),
         el('small', { class: 'sequence-option-id' }, sequence.accession),
       );
       checkbox.addEventListener('change', () => updateSequenceSelection(sequence, checkbox.checked));
@@ -820,10 +829,14 @@ async function uploadFasta(file, aligned = false, fromText = false) {
 
 async function run() {
   if (busy) return;
-  const statusId = $('page-analysis').hidden ? 'data-upload-message' : 'upload-message';
+  const onAnalysisPage = !$('page-analysis').hidden;
+  const selectedTab = onAnalysisPage
+    ? $('analysis-tabs').querySelector('[aria-selected="true"]')?.dataset.tab
+    : null;
+  const statusId = onAnalysisPage ? 'upload-message' : 'data-upload-message';
   const showInlineStatus = !demoMode || statusId === 'upload-message';
   try {
-    const sequence_ids = [...selectedSequenceIds];
+    const sequence_ids = selectedAvailableIds();
     if (sequence_ids.length < 3) throw new Error('MIN_SEQUENCES');
     const presetIds = new Set(presets.map((sequence) => sequence.id));
     const mode = sequence_ids.every((id) => presetIds.has(id)) ? 'preset' : 'upload_query';
@@ -839,7 +852,7 @@ async function run() {
     setBusy(true, 3, copy('Membuka hasil dan visualisasi…'));
     await openAnalysis(meta.id);
     toast(copy('Analisis selesai.'));
-    openSection('summary');
+    openSection(selectedTab ?? 'summary');
   } catch (error) {
     const errorText = error.message === 'MIN_SEQUENCES'
       ? copy('Pilih minimal tiga sekuens untuk menjalankan alignment multisekuens.')
@@ -882,7 +895,7 @@ function blastDetails(hit) {
     details.append(
       el(
         'details',
-        { open: index === 0 ? '' : null },
+        {},
         el(
           'summary',
           {},
@@ -1121,7 +1134,7 @@ function renderSummaryMatrix(result) {
             'span',
             {
               class: `heat${pair.identity > 0.94 ? ' dark-text' : ''}`,
-              style: `--strength:${100 - pair.identity * 74}%`,
+              style: `--strength:${225 - pair.identity * 180}%`,
               title: copy('Identitas seluruh kolom pasangan {0} · Kemiripan {1}', percent(pair.identity_alignment), percent(pair.similarity)),
             },
             percent(pair.identity),
@@ -1130,6 +1143,7 @@ function renderSummaryMatrix(result) {
       ]),
       'matrix',
     ),
+    el('div', { class: 'matrix-legend' }, copy('Rendah'), el('span', { class: 'matrix-gradient', 'aria-hidden': 'true' }), copy('Tinggi')),
   );
 }
 
