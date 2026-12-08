@@ -181,9 +181,8 @@ async function plot() {
     gridcolor: theme('--chart-grid'),
     rangeslider: {
       visible: true,
-      thickness: 0.17,
+      thickness: 0.08,
       bgcolor: theme('--soft'),
-      borderwidth: 1,
       bordercolor: theme('--chart-grid'),
     },
   };

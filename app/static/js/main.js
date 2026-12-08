@@ -11,7 +11,9 @@ import {
   toast,
   saveBlob,
   focusColumn,
+  selectRange,
   classNames,
+  methodNames,
 } from './store.js';
 import { initAlignment, renderAlignment, speciesName } from './alignment.js';
 import { initConservation, renderConservation } from './conservation.js';
@@ -19,10 +21,12 @@ import { initHero, initStructure, renderStructure, structureSnapshot } from './s
 
 let presets = [];
 let uploads = [];
+let selectedPresetIds = new Set();
 let inputMode = 'preset';
 let busy = false;
 let requestVersion = 0;
 let tripletVersion = 0;
+let latestId = null;
 
 const categoryColors = {
   identical_all: '#69b995',
@@ -38,10 +42,253 @@ const categoryNames = {
 };
 const countFormat = new Intl.NumberFormat('id-ID');
 
-function openSection(name) {
-  $(name).scrollIntoView({ block: 'start' });
-  history.replaceState(null, '', `#${name}`);
+const pageCopy = {
+  start: ['Mulai dari sini', 'Mulai analisis protein p53 atau kelola data Anda.'],
+  history: ['Riwayat', 'Semua analisis yang tersimpan pada workspace browser ini.'],
+  data: ['Data', 'Sekuens referensi TP53, berkas unggahan, dan sumber data.'],
+  analysis: ['Analisis', 'Bandingkan protein p53: alignment, BLAST, konservasi, struktur, dan triplet.'],
+  report: ['Laporan', 'Ringkasan temuan dan ekspor hasil analisis yang dipilih.'],
+};
+
+/* ============================== NAVIGASI ============================== */
+
+function openPage(name) {
+  const page = pageCopy[name] ? name : 'start';
+  document.querySelectorAll('.page').forEach((section) => {
+    section.hidden = section.id !== `page-${page}`;
+  });
+  document.querySelectorAll('.rail-btn[data-page]').forEach((button) => {
+    const active = button.dataset.page === page;
+    button.classList.toggle('on', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  $('page-heading').textContent = pageCopy[page][0];
+  $('page-subtitle').textContent = pageCopy[page][1];
+  $('breadcrumb-page').textContent = pageCopy[page][0];
+  if (page === 'analysis') {
+    const has = Boolean(state.analysis);
+    $('analysis-empty').hidden = has;
+    $('analysis-results').hidden = !has;
+    $('analysis-intake').hidden = false;
+  }
+  if (page === 'report') {
+    const has = Boolean(state.analysis);
+    $('report-empty').hidden = has;
+    $('report-content').hidden = !has;
+  }
+  $('new-analysis').hidden = !(state.analysis && page === 'analysis');
+  $('open-report-btn').hidden = !(state.analysis && page === 'analysis');
+  window.scrollTo({ top: 0, behavior: 'auto' });
 }
+
+function openTab(name) {
+  document.querySelectorAll('#analysis-tabs button[data-tab]').forEach((button) => {
+    const active = button.dataset.tab === name;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    panel.hidden = panel.dataset.tab !== name;
+  });
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+}
+
+const legacySections = {
+  dataset: 'data',
+  data: 'data',
+  blast: 'blast',
+  msa: 'alignment',
+  alignment: 'alignment',
+  konservasi: 'conservation',
+  conservation: 'conservation',
+  struktur: 'structure',
+  structure: 'structure',
+  triplet: 'triplet',
+  summary: 'summary',
+  ringkasan: 'summary',
+  laporan: 'report',
+  report: 'report',
+};
+
+function openSection(name) {
+  const target = legacySections[name] || name;
+  if (target === 'data') {
+    openPage('data');
+    return;
+  }
+  if (target === 'report') {
+    openPage('report');
+    return;
+  }
+  if (['start', 'history'].includes(target)) {
+    openPage(target);
+    return;
+  }
+  openPage('analysis');
+  openTab(target);
+}
+
+function showApp(page = 'start') {
+  $('landing-view').hidden = true;
+  $('app-view').hidden = false;
+  document.body.classList.add('in-app');
+  window.history.replaceState(null, '', '#app');
+  openPage(page);
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+}
+
+function showLanding() {
+  $('app-view').hidden = true;
+  $('landing-view').hidden = false;
+  document.body.classList.remove('in-app');
+  window.history.replaceState(null, '', '#');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ============================== LANDING ============================== */
+
+function renderOrbit() {
+  const target = $('genome-orbit');
+  if (!target) return;
+  const colors = ['#ebedef', '#ebedef', '#ebedef', '#ef6b6b', '#e9b32f', '#55b88b', '#287fa1'];
+  const rings = [];
+  for (let ring = 0; ring < 9; ring++) {
+    const radius = 325 + ring * 27;
+    const bars = [];
+    for (let index = 0; index < 72; index++) {
+      const seed = (ring * 97 + index * 37 + ring * index * 7) % 101;
+      if (seed < 28) continue;
+      const length = 5 + (seed % 15);
+      const special =
+        (ring === 4 && index === 18) || (ring === 5 && index === 54) || (ring === 7 && index === 19);
+      bars.push(
+        `<rect x="${-length / 2}" y="${-radius - 8}" width="${length}" height="16" fill="${
+          special ? '#c6a4e2' : colors[(seed + ring) % colors.length]
+        }" opacity="${seed % 8 === 0 ? 0.4 : 0.85}" transform="rotate(${index * 5 + ring * 1.7})"></rect>`,
+      );
+    }
+    rings.push(
+      `<g><circle r="${radius}" fill="none" stroke="#ebedef" stroke-width="1"></circle>${bars.join('')}</g>`,
+    );
+  }
+  target.innerHTML = `<svg class="genome-orbit" viewBox="0 0 1200 760" aria-hidden="true"><g transform="translate(600 390)">${rings.join(
+    '',
+  )}</g></svg>`;
+}
+
+function setupLanding() {
+  const demo = () => {
+    showApp('analysis');
+    setInputMode('preset');
+    run('preset');
+  };
+  const enter = () => showApp('start');
+  $('landing-enter')?.addEventListener('click', enter);
+  $('footer-enter')?.addEventListener('click', enter);
+  $('landing-demo')?.addEventListener('click', demo);
+  $('footer-demo')?.addEventListener('click', demo);
+  $('landing-brand')?.addEventListener('click', () =>
+    window.scrollTo({ top: 0, behavior: 'smooth' }),
+  );
+  document.querySelectorAll('[data-goto]').forEach((button) => {
+    button.addEventListener('click', () => showApp(button.dataset.goto));
+  });
+  $('rail-brand')?.addEventListener('click', showLanding);
+  $('rail-back')?.addEventListener('click', showLanding);
+
+  const menuButton = $('landing-menu-btn');
+  const menu = $('landing-menu');
+  if (menuButton && menu) {
+    menuButton.addEventListener('click', () => {
+      const open = menu.classList.toggle('open');
+      menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menu.inert = !open;
+    });
+    menu.querySelectorAll('a').forEach((link) =>
+      link.addEventListener('click', () => {
+        menu.classList.remove('open');
+        menuButton.setAttribute('aria-expanded', 'false');
+        menu.inert = true;
+      }),
+    );
+  }
+}
+
+function setupRail() {
+  const shell = document.querySelector('.shell');
+  const rail = $('ws-rail');
+  const backdrop = $('rail-backdrop');
+  const mobile = $('mobile-menu');
+  $('rail-toggle')?.addEventListener('click', () => {
+    const expanded = shell.classList.toggle('rail-expanded');
+    $('rail-toggle').setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  });
+  mobile?.addEventListener('click', () => {
+    const open = rail.classList.toggle('open');
+    mobile.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  backdrop?.addEventListener('click', () => {
+    rail.classList.remove('open');
+    mobile?.setAttribute('aria-expanded', 'false');
+  });
+  document.querySelectorAll('.rail-btn[data-page]').forEach((button) =>
+    button.addEventListener('click', () => {
+      openPage(button.dataset.page);
+      rail.classList.remove('open');
+    }),
+  );
+  $('open-report-btn')?.addEventListener('click', () => openPage('report'));
+}
+
+function setupWorkspaceActions() {
+  const demo = () => {
+    showApp('analysis');
+    setInputMode('preset');
+    run('preset');
+  };
+  const fresh = () => {
+    if (state.analysis) resetAnalysis();
+    showApp('analysis');
+    setInputMode('upload');
+    openTab('summary');
+    $('fasta-drop').focus();
+  };
+  $('start-demo')?.addEventListener('click', demo);
+  $('data-load-demo')?.addEventListener('click', demo);
+  $('start-new')?.addEventListener('click', fresh);
+  $('data-upload')?.addEventListener('click', fresh);
+  $('new-analysis')?.addEventListener('click', () => {
+    resetAnalysis();
+    setInputMode('preset');
+    openPage('analysis');
+    openTab('summary');
+  });
+  $('start-recent-open')?.addEventListener('click', () => {
+    if (latestId != null) {
+      openAnalysis(latestId).then(() => openSection('summary')).catch((error) => toast(error.message, true));
+    }
+  });
+  $('data-history-link')?.addEventListener('click', () => openPage('history'));
+  $('glossary-open')?.addEventListener('click', () => $('glossary-dialog').showModal());
+  $('analysis-tabs')?.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-tab]');
+    if (button) openTab(button.dataset.tab);
+  });
+  document.querySelectorAll('[data-summary-threshold]').forEach((button) =>
+    button.addEventListener('click', () => {
+      document.querySelectorAll('[data-summary-threshold]').forEach((item) => {
+        const on = item === button;
+        item.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      renderSummaryWindows(Number(button.dataset.summaryThreshold));
+    }),
+  );
+  $('summary-to-conservation')?.addEventListener('click', () => openTab('conservation'));
+  if (window.location.hash === '#app') showApp('start');
+}
+
+/* ============================== STATUS ============================== */
 
 function uploadBody(file, flags = {}) {
   const body = new FormData();
@@ -65,8 +312,18 @@ function setBusy(value, stage = 0, text = '') {
 
 function syncRunButton() {
   const standalone = $('upload-mode').value === 'upload_query';
+  const selectedCount = inputMode === 'preset' ? selectedPresetIds.size : uploads.length;
   $('run-analysis').disabled =
-    busy || (inputMode === 'upload' && (!uploads.length || (standalone && uploads.length < 3)));
+    busy ||
+    (inputMode === 'preset' && selectedCount < 3) ||
+    (inputMode === 'upload' && (!uploads.length || (standalone && uploads.length < 3)));
+  if (inputMode === 'preset') {
+    $('selection-count').textContent = `${selectedCount} dari ${presets.length} dipilih`;
+    $('selection-summary').textContent = `${selectedCount} dari ${presets.length} sekuens dipilih`;
+  } else {
+    $('selection-count').textContent = `${uploads.length} unggahan`;
+    $('selection-summary').textContent = `${uploads.length} sekuens unggahan siap dianalisis.`;
+  }
   if (inputMode === 'upload' && standalone && uploads.length < 3) {
     message(
       'upload-message',
@@ -80,11 +337,39 @@ function syncRunButton() {
 
 function setInputMode(mode) {
   inputMode = mode;
-  for (const key of ['preset', 'upload']) $(`mode-${key}`).setAttribute('aria-pressed', key === mode);
+  for (const key of ['preset', 'upload'])
+    $(`mode-${key}`).setAttribute('aria-pressed', key === mode ? 'true' : 'false');
   $('upload-options').hidden = mode === 'preset';
+  $('preset-sequences').hidden = mode !== 'preset';
+  $('fasta-drop').hidden = mode === 'preset';
   $('uploads').hidden = mode === 'preset' || !uploads.length;
   syncRunButton();
 }
+
+function renderPresetSequences() {
+  $('preset-sequences').replaceChildren(
+    ...presets.map((sequence) => {
+      const checked = selectedPresetIds.has(sequence.id);
+      const checkbox = el('input', { type: 'checkbox', checked: checked ? '' : null });
+      const label = el(
+        'label',
+        { class: checked ? 'on' : null },
+        checkbox,
+        el('span', { class: 'sequence-option-name' }, sequence.label),
+        el('small', { class: 'sequence-option-id' }, sequence.accession),
+      );
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selectedPresetIds.add(sequence.id);
+        else selectedPresetIds.delete(sequence.id);
+        checkbox.closest('label').classList.toggle('on', checkbox.checked);
+        syncRunButton();
+      });
+      return label;
+    }),
+  );
+}
+
+/* ============================== DATASET ============================== */
 
 function sequenceInfo(item) {
   const mass =
@@ -126,8 +411,10 @@ function renderDataset() {
       : el('p', { class: 'muted padded' }, 'Dataset tidak tersedia.'),
   );
   $('dataset-count').textContent = state.analysis ? `${shown.length} sekuens` : `${shown.length} spesies`;
-  $('dataset-table').previousElementSibling.querySelector('h3').textContent =
-    state.analysis && state.analysis.analysis.mode !== 'preset' ? 'Sekuens dalam analisis' : 'Referensi TP53';
+  $('dataset-title').textContent =
+    state.analysis && state.analysis.analysis.mode !== 'preset'
+      ? 'Sekuens dalam analisis'
+      : 'Referensi TP53';
 }
 
 function renderUploads() {
@@ -209,7 +496,7 @@ async function run(mode) {
   setBusy(true, 1, 'Memeriksa sekuens…');
   message('upload-message');
   try {
-    const sequence_ids = mode === 'preset' ? [] : uploads.map((seq) => seq.id);
+    const sequence_ids = mode === 'preset' ? [...selectedPresetIds] : uploads.map((seq) => seq.id);
     setBusy(true, 2, 'Menyiapkan alignment dan konservasi…');
     let meta = await api('/analyses', { method: 'POST', body: { mode, sequence_ids } });
     while (['pending', 'running'].includes(meta.status)) {
@@ -220,7 +507,7 @@ async function run(mode) {
     setBusy(true, 3, 'Membuka hasil dan visualisasi…');
     await openAnalysis(meta.id);
     toast('Analisis tersimpan di riwayat.');
-    openSection('msa');
+    openSection('summary');
   } catch (error) {
     message('upload-message', error.message, true);
     toast(error.message, true);
@@ -228,6 +515,8 @@ async function run(mode) {
     setBusy(false);
   }
 }
+
+/* ============================== BLAST ============================== */
 
 function blastSegment(text) {
   return text
@@ -361,11 +650,200 @@ async function uploadBlast(file) {
     state.analysis.blast = blast;
     message('blast-message', `${file.name} tersimpan dalam analisis.`);
     renderBlast(true);
-    document.querySelector('.stepper a[href="#blast"]').classList.add('step-complete');
+    openTab('blast');
   } catch (error) {
     message('blast-message', error.message, true);
   }
 }
+
+/* ============================== SUMMARY ============================== */
+
+function metricCard(title, value, detail, iconName) {
+  return el(
+    'div',
+    { class: 'metric' },
+    el('div', { class: 'm-ico' }, icon(iconName)),
+    el('span', {}, title),
+    el('b', {}, value),
+    detail ? el('small', {}, detail) : null,
+  );
+}
+
+function renderSummaryPairs(result) {
+  const pairs = [];
+  result.identity_matrix.forEach((row, a) => {
+    row.forEach((pair, b) => {
+      if (b > a) pairs.push({ a, b, identity: pair.identity, alignment: pair.identity_alignment });
+    });
+  });
+  pairs.sort((left, right) => (right.identity ?? 0) - (left.identity ?? 0));
+  const label = (index) => result.sequences[index]?.label ?? `Sekuens ${index + 1}`;
+  const top = pairs[0];
+  if (!top) {
+    $('summary-pairs').replaceChildren();
+    return;
+  }
+  const openBtn = el(
+    'button',
+    { type: 'button', class: 'btn-link', style: 'justify-self:start;background:none;border:0;padding:4px 0;color:var(--accent);font:600 .86rem/1.2 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px' },
+    'Buka alignment →',
+  );
+  openBtn.addEventListener('click', () => openTab('alignment'));
+  $('summary-pairs').replaceChildren(
+    el(
+      'div',
+      { class: 'pair-summary' },
+      el('div', { class: 'pair-head' }, el('span', {}, `${label(top.a)} ↔ ${label(top.b)}`)),
+      el('b', { style: 'font-size:1.35rem;color:var(--accent);line-height:1.1' }, percent(top.identity)),
+      el('div', { class: 'pair-track', style: 'height:7px' }, el('i', { class: 'pair-fill', style: `width:${(top.identity ?? 0) * 100}%` })),
+      el('small', {}, `Identitas sepanjang pasangan ${percent(top.alignment)}`),
+    ),
+    openBtn,
+  );
+}
+
+function renderSummaryDonut(result) {
+  const groups = [
+    { key: 'identik', label: 'Identik', color: '#55b88b', count: 0 },
+    { key: 'variabel', label: 'Bervariasi', color: '#9fb6c9', count: 0 },
+    { key: 'gap', label: 'Gap dominan', color: '#e9b32f', count: 0 },
+  ];
+  for (const column of result.columns) {
+    if (column.col_class === 'identical' || column.col_class === 'identical_except_gap') groups[0].count++;
+    else if (column.col_class === 'gap' || column.col_class === 'gap_dominant') groups[2].count++;
+    else groups[1].count++;
+  }
+  const total = result.columns.length || 1;
+  let offset = 0;
+  const stops = groups.map((group) => {
+    const start = (offset / total) * 100;
+    offset += group.count;
+    return `${group.color} ${start.toFixed(2)}% ${((offset / total) * 100).toFixed(2)}%`;
+  });
+  const donut = $('summary-donut');
+  donut.style.background = `conic-gradient(${stops.join(',')})`;
+  donut.replaceChildren(
+    el('b', {}, el('strong', {}, String(result.columns.length)), 'kolom'),
+  );
+  $('summary-legend').replaceChildren(
+    ...groups.map((group) =>
+      el(
+        'li',
+        {},
+        el('i', { style: `background:${group.color}` }),
+        el('span', {}, group.label),
+        el('b', {}, `${group.count}`),
+      ),
+    ),
+  );
+}
+
+function renderSummaryWindows(threshold = 0.8) {
+  const columns = state.analysis?.columns ?? [];
+  const runs = [];
+  let start = null;
+  for (const column of columns) {
+    const passes = column.identity != null && column.identity >= threshold;
+    if (passes && start == null) start = column.col;
+    if (!passes && start != null) {
+      runs.push([start, column.col - 1]);
+      start = null;
+    }
+  }
+  if (start != null) runs.push([start, columns.length]);
+  const target = $('summary-windows');
+  if (!runs.length) {
+    target.replaceChildren(el('p', { class: 'muted' }, 'Tidak ada wilayah yang melampaui ambang ini.'));
+    return;
+  }
+  target.replaceChildren(
+    ...runs.slice(0, 8).map(([from, to]) => {
+      const chip = el('button', { type: 'button', class: 'chip neutral' }, `Kolom ${from}–${to}`);
+      chip.addEventListener('click', () => {
+        selectRange([from, to]);
+        focusColumn(from, 'summary');
+        openTab('conservation');
+      });
+      return chip;
+    }),
+    ...(runs.length > 8
+      ? [el('span', { class: 'muted' }, `+${runs.length - 8} wilayah lain`)]
+      : []),
+  );
+}
+
+function renderSummaryMatrix(result) {
+  $('summary-matrix').replaceChildren(
+    table(
+      ['Sekuens', ...result.sequences.map((sequence) => sequence.label)],
+      result.identity_matrix.map((values, row) => [
+        result.sequences[row].label,
+        ...values.map((pair) =>
+          el(
+            'span',
+            {
+              class: `heat${pair.identity > 0.94 ? ' dark-text' : ''}`,
+              style: `--strength:${100 - pair.identity * 74}%`,
+              title: `Identitas seluruh kolom pasangan ${percent(pair.identity_alignment)} · Kemiripan ${percent(pair.similarity)}`,
+            },
+            percent(pair.identity),
+          ),
+        ),
+      ]),
+      'matrix',
+    ),
+  );
+}
+
+function renderSummary() {
+  const result = state.analysis;
+  if (!result) return;
+  const { summary, columns } = result;
+  const identicalShare = summary.aln_length ? summary.fully_identical_columns / summary.aln_length : 0;
+  $('summary-metrics').replaceChildren(
+    metricCard('Sekuens', String(summary.n_seq), methodNames[summary.method] || 'Alignment lokal', 'layers'),
+    metricCard('Panjang alignment', `${summary.aln_length} kolom`, `${countFormat.format(summary.n_seq * summary.aln_length)} sel`, 'grid'),
+    metricCard('Kolom identik', percent(identicalShare), `${summary.fully_identical_columns} kolom penuh`, 'chart'),
+    metricCard('Identitas DBD', percent(summary.mean_identity_dbd), 'Domain pengikat DNA', 'activity'),
+  );
+  renderSummaryPairs(result);
+  renderSummaryDonut(result);
+  renderSummaryWindows(Number(document.querySelector('[data-summary-threshold][aria-pressed="true"]')?.dataset.summaryThreshold || 0.8));
+  renderSummaryMatrix(result);
+  $('summary-insights').replaceChildren(
+    ...result.insights.map((text) => el('p', { class: 'muted' }, text)),
+  );
+}
+
+/* ============================== REPORT ============================== */
+
+function renderReportFacts() {
+  const result = state.analysis;
+  if (!result) return;
+  const created = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(result.analysis.created_at),
+  );
+  $('report-facts').replaceChildren(
+    el('div', {}, el('span', {}, 'Metode'), el('b', {}, methodNames[result.summary.method] || result.summary.method)),
+    el('div', {}, el('span', {}, 'Sekuens'), el('b', {}, String(result.summary.n_seq))),
+    el('div', {}, el('span', {}, 'Kolom alignment'), el('b', {}, String(result.summary.aln_length))),
+    el('div', {}, el('span', {}, 'Dibuat'), el('b', {}, created)),
+    el('div', {}, el('span', {}, 'BLAST'), el('b', {}, result.blast ? `${result.blast.queries.length} query` : 'Belum diunggah')),
+  );
+}
+
+function applyAnalysisState() {
+  const has = Boolean(state.analysis);
+  $('analysis-empty').hidden = has;
+  $('analysis-results').hidden = !has;
+  $('analysis-intake').hidden = false;
+  $('new-analysis').hidden = !(has && !$('page-analysis').hidden);
+  $('report-empty').hidden = has;
+  $('report-content').hidden = !has;
+  $('open-report-btn').hidden = !has || $('page-analysis').hidden;
+}
+
+/* ============================== TRIPLET ============================== */
 
 function renderTripletOptions() {
   const { sequences } = state.analysis;
@@ -584,6 +1062,8 @@ async function loadTriplet() {
   }
 }
 
+/* ============================== ANALYSIS ============================== */
+
 async function openAnalysis(id) {
   const version = ++requestVersion;
   const result = await api(`/analyses/${id}/result`);
@@ -609,6 +1089,9 @@ async function openAnalysis(id) {
   renderTripletOptions();
   renderTripletRanks();
   loadTriplet();
+  renderSummary();
+  renderReportFacts();
+  applyAnalysisState();
   $('insights').replaceChildren(...result.insights.map((text) => el('p', {}, text)));
   $('analysis-warnings').replaceChildren(
     ...(result.warnings.length
@@ -616,10 +1099,7 @@ async function openAnalysis(id) {
       : []),
   );
   $('report-meta').textContent = `${result.analysis.name} · Analisis #${id}`;
-  document.querySelectorAll('.stepper a').forEach((step) => {
-    const done = step.hash !== '#blast' || Boolean(result.blast);
-    step.classList.toggle('step-complete', done);
-  });
+  latestId = id;
 }
 
 function resetAnalysis() {
@@ -627,83 +1107,131 @@ function resetAnalysis() {
   tripletVersion++;
   state.analysis = null;
   state.selected = [];
+  latestId = null;
   localStorage.removeItem('tp53-last-analysis');
   document.body.classList.remove('ready');
-  document.querySelectorAll('.step-complete').forEach((step) => step.classList.remove('step-complete'));
   $('blast-upload').disabled = true;
+  $('triplet-body').replaceChildren();
+  $('summary-metrics').replaceChildren();
+  $('summary-pairs').replaceChildren();
+  $('summary-windows').replaceChildren();
+  $('summary-matrix').replaceChildren();
+  $('summary-insights').replaceChildren();
   renderDataset();
+  applyAnalysisState();
+}
+
+/* ============================== HISTORY ============================== */
+
+function historyMeta(row) {
+  const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(row.created_at),
+  );
+  return `${date} · ${row.summary ? `${row.summary.n_seq} sekuens · ${row.summary.aln_length} kolom` : row.error?.message || row.status}`;
+}
+
+async function goToAnalysis(id) {
+  await openAnalysis(id);
+  openSection('summary');
+}
+
+function historyActions(row) {
+  const controls = el('div', { class: 'controls' });
+  if (row.status === 'done') {
+    const copy = el('button', { type: 'button', class: 'btn sm' }, 'Duplikat');
+    copy.addEventListener('click', async () => {
+      try {
+        const next = await api(`/analyses/${row.id}/duplicate`, { method: 'POST' });
+        await goToAnalysis(next.id);
+        await renderHistory();
+      } catch (error) {
+        message('history-message', error.message, true);
+      }
+    });
+    controls.append(copy);
+  }
+  const remove = el('button', { type: 'button', class: 'btn sm danger' }, 'Hapus');
+  remove.addEventListener('click', async () => {
+    if (!window.confirm(`Hapus analisis “${row.name}”?`)) return;
+    try {
+      await api(`/analyses/${row.id}`, { method: 'DELETE' });
+      if (state.analysis?.analysis.id === row.id) resetAnalysis();
+      await renderHistory();
+    } catch (error) {
+      message('history-message', error.message, true);
+    }
+  });
+  controls.append(remove);
+  return controls;
+}
+
+function historyRow(row, compact = false) {
+  const open = el(
+    'button',
+    {
+      type: 'button',
+      class: 'list-row',
+      disabled: row.status !== 'done' ? '' : null,
+      title: row.status === 'done' ? 'Buka analisis' : 'Analisis belum selesai',
+    },
+    el('span', { class: 'l-ico' }, icon('history')),
+    el(
+      'span',
+      {},
+      el('strong', {}, row.name),
+      el('small', {}, historyMeta(row)),
+    ),
+    icon('chevron-right'),
+  );
+  if (row.status === 'done')
+    open.addEventListener('click', async () => {
+      try {
+        await goToAnalysis(row.id);
+      } catch (error) {
+        message('history-message', error.message, true);
+      }
+    });
+  const li = el('li', { class: 'history-row' });
+  li.append(open);
+  if (!compact) li.append(historyActions(row));
+  return li;
 }
 
 async function renderHistory() {
   const list = $('history-list');
-  list.replaceChildren(el('li', { class: 'muted' }, 'Memuat riwayat…'));
+  if (!list) return;
+  list.replaceChildren(el('li', { class: 'history-empty' }, 'Memuat riwayat…'));
   try {
-    const historyRows = await api('/analyses');
+    const rows = await api('/analyses');
     list.replaceChildren(
-      ...historyRows.map((row) => {
-        const open = el(
-          'button',
-          { class: 'button outline', type: 'button', disabled: row.status !== 'done' ? '' : null },
-          'Buka',
-        );
-        const copy = el(
-          'button',
-          { class: 'button outline', type: 'button', disabled: row.status !== 'done' ? '' : null },
-          'Duplikat',
-        );
-        const remove = el('button', { class: 'button danger', type: 'button' }, 'Hapus');
-        const go = async (id) => {
-          await openAnalysis(id);
-          $('history-dialog').close();
-          openSection('msa');
-        };
-        open.addEventListener('click', async () => {
-          try {
-            await go(row.id);
-          } catch (error) {
-            message('history-message', error.message, true);
-          }
-        });
-        copy.addEventListener('click', async () => {
-          try {
-            const next = await api(`/analyses/${row.id}/duplicate`, { method: 'POST' });
-            await go(next.id);
-          } catch (error) {
-            message('history-message', error.message, true);
-          }
-        });
-        remove.addEventListener('click', async () => {
-          if (!window.confirm(`Hapus analisis “${row.name}”?`)) return;
-          try {
-            await api(`/analyses/${row.id}`, { method: 'DELETE' });
-            if (state.analysis?.analysis.id === row.id) resetAnalysis();
-            await renderHistory();
-          } catch (error) {
-            message('history-message', error.message, true);
-          }
-        });
-        const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(
-          new Date(row.created_at),
-        );
-        return el(
-          'li',
-          {},
-          el('strong', {}, row.name),
-          el(
-            'small',
-            {},
-            `${date} · ${row.summary ? `${row.summary.n_seq} sekuens` : row.error?.message || row.status}`,
-          ),
-          el('div', { class: 'controls' }, open, copy, remove),
-        );
-      }),
+      ...(rows.length
+        ? rows.map((row) => historyRow(row))
+        : [el('li', { class: 'history-empty' }, 'Belum ada analisis tersimpan.')]),
     );
-    if (!historyRows.length) list.append(el('li', { class: 'muted' }, 'Belum ada analisis tersimpan.'));
     $('clear-workspace').disabled = false;
+    const dataHistory = $('data-history');
+    if (dataHistory) {
+      dataHistory.replaceChildren(
+        ...(rows.length
+          ? rows.slice(0, 3).map((row) => historyRow(row, true))
+          : [el('p', { class: 'history-empty' }, 'Belum ada analisis tersimpan.')]),
+      );
+    }
+    const done = rows.filter((row) => row.status === 'done');
+    const recent = $('start-recent');
+    if (recent) {
+      recent.hidden = !done.length;
+      if (done.length) {
+        latestId = latestId ?? done[0].id;
+        $('start-recent-meta').textContent = `${done[0].name} · ${historyMeta(done[0])}`;
+      }
+    }
   } catch (error) {
-    list.replaceChildren(el('li', { class: 'muted' }, error.message));
+    list.replaceChildren(el('li', { class: 'history-empty' }, error.message));
   }
 }
+
+/* ============================== UTIL ============================== */
 
 function setupFileDrop(id, inputId, handler) {
   const target = $(id);
@@ -723,89 +1251,9 @@ function setupFileDrop(id, inputId, handler) {
   });
 }
 
-function setupNav() {
-  const sections = [...document.querySelectorAll('.workflow')];
-  let frame;
-  const update = () => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      const offset = document.querySelector('.topbar').getBoundingClientRect().height + 55;
-      const current =
-        sections.findLast((section) => section.getBoundingClientRect().top < offset) || sections[0];
-      document.querySelectorAll('.nav a').forEach((link) => {
-        const active = link.hash === `#${current.id}`;
-        link.classList.toggle('active', active);
-        if (active) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      });
-    });
-  };
-  window.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update);
-  update();
-}
-
-function setupTheme() {
-  const apply = (theme) => {
-    document.documentElement.dataset.theme = theme;
-    $('theme').replaceChildren(icon(theme === 'dark' ? 'sun' : 'moon'));
-    $('theme').setAttribute('aria-label', theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
-    localStorage.setItem('tp53-theme', theme);
-    events.dispatchEvent(new Event('theme'));
-  };
-  apply(localStorage.getItem('tp53-theme') || 'light');
-  $('theme').addEventListener('click', () =>
-    apply(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'),
-  );
-}
-
-function setupTour() {
-  const steps = [
-    ['dataset', 'Mulai dengan lima protein TP53, atau unggah FASTA sendiri.'],
-    ['blast', 'Buka hit BLAST dan lihat di mana query dan hit memiliki gap.'],
-    ['msa', 'Klik kolom MSA untuk melihat status dan nomor residu tiap sekuens.'],
-    ['konservasi', 'Pilih rentang pada grafik agar alignment dan struktur ikut tersorot.'],
-    ['laporan', 'Baca kesimpulan atau unduh laporan dan data yang bisa dibuka kembali.'],
-  ];
-  let step = 0;
-  const update = () => {
-    const [section, copy] = steps[step];
-    $('tour-title').textContent = `Tur analisis · ${step + 1}/${steps.length}`;
-    $('tour-copy').textContent = copy;
-    $('tour-link').href = `#${section}`;
-    $('tour-next').textContent = step === steps.length - 1 ? 'Selesai' : 'Lanjut';
-  };
-  $('tour-start').addEventListener('click', () => {
-    step = 0;
-    update();
-    $('glossary-dialog').close();
-    $('tour-dialog').showModal();
-  });
-  $('tour-next').addEventListener('click', () => {
-    if (++step === steps.length) $('tour-dialog').close();
-    else update();
-  });
-  $('tour-link').addEventListener('click', () => $('tour-dialog').close());
-}
-
-async function boot() {
-  setupTheme();
-  setupNav();
-  setupTour();
-  initAlignment();
-  initConservation();
-  initStructure();
-  initHero();
-  setBusy(false);
-  document.querySelectorAll('.demo-button').forEach((button) =>
-    button.addEventListener('click', () => {
-      setInputMode('preset');
-      run('preset');
-    }),
-  );
+function setupWorkspaceControls() {
   $('mode-preset').addEventListener('click', () => setInputMode('preset'));
   $('mode-upload').addEventListener('click', () => setInputMode('upload'));
-  $('hero-upload').addEventListener('click', () => setInputMode('upload'));
   $('fasta-drop').addEventListener('click', () => $('fasta-file').click());
   $('fasta-drop').addEventListener('keydown', (event) => {
     if (['Enter', ' '].includes(event.key)) {
@@ -828,12 +1276,6 @@ async function boot() {
   for (const id of ['blast-query', 'blast-sort', 'blast-filter'])
     $(id).addEventListener('input', () => renderBlast());
   $('triplet-realign').addEventListener('change', loadTriplet);
-  $('history-open').addEventListener('click', () => {
-    $('history-dialog').showModal();
-    message('history-message');
-    renderHistory();
-  });
-  $('glossary-open').addEventListener('click', () => $('glossary-dialog').showModal());
   $('clear-workspace').addEventListener('click', async () => {
     if (!window.confirm('Hapus semua unggahan dan analisis di workspace ini?')) return;
     try {
@@ -841,13 +1283,15 @@ async function boot() {
       uploads = [];
       renderUploads();
       resetAnalysis();
-      renderHistory();
+      await renderHistory();
+      openPage('start');
     } catch (error) {
       message('history-message', error.message, true);
     }
   });
   for (const button of document.querySelectorAll('[data-export]'))
     button.addEventListener('click', async () => {
+      if (!state.analysis) return;
       const { id } = state.analysis.analysis;
       const format = button.dataset.export;
       try {
@@ -860,6 +1304,7 @@ async function boot() {
       }
     });
   $('report-pdf').addEventListener('click', async () => {
+    if (!state.analysis) return;
     const { id } = state.analysis.analysis;
     const button = $('report-pdf');
     button.disabled = true;
@@ -880,13 +1325,29 @@ async function boot() {
       button.disabled = false;
     }
   });
+}
+
+async function boot() {
+  renderOrbit();
+  setupLanding();
+  setupRail();
+  setupWorkspaceActions();
+  setupWorkspaceControls();
+  initAlignment();
+  initConservation();
+  initStructure();
+  initHero();
+  setBusy(false);
   try {
     [presets, uploads] = await Promise.all([api('/datasets/preset'), api('/datasets/uploads')]);
+    selectedPresetIds = new Set(presets.map((sequence) => sequence.id));
+    renderPresetSequences();
     renderDataset();
     renderUploads();
   } catch (error) {
     toast(error.message, true);
   }
+  await renderHistory();
   const lastId = localStorage.getItem('tp53-last-analysis');
   if (lastId) {
     try {

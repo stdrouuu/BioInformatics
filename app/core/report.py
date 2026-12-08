@@ -110,7 +110,7 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
 
     sequences = result["sequences"]
     summary = result["summary"]
-    content.append(para("TP53 Explorer · Laporan Analisis", "Title"))
+    content.append(para("Bio53 · Laporan Analisis", "Title"))
     content.append(para(f"{metadata['name']} · Analisis #{metadata['id']} · {metadata['created_at']}"))
     content.append(
         para(
@@ -275,5 +275,5 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
     section("Referensi")
     content.extend(para(f"{source['label']} · {source['url']}") for source in sources)
     out = BytesIO()
-    SimpleDocTemplate(out, title="Laporan Analisis TP53", author="TP53 Explorer").build(content)
+    SimpleDocTemplate(out, title="Laporan Analisis TP53", author="Bio53").build(content)
     return out.getvalue()

@@ -1,4 +1,4 @@
-# TP53 Explorer
+# Bio53
 
 Aplikasi bioinformatika satu halaman untuk membandingkan protein p53 dari manusia, simpanse, mencit, tikus, dan sapi. Python menghitung alignment, identitas, gap, konservasi, anotasi, dan perbandingan triplet. SQLite menyimpan data dan hasil per workspace browser.
 
@@ -10,7 +10,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8014
 ```
 
-Buka [TP53 Explorer](http://127.0.0.1:8014/) dan pilih **Pakai data contoh TP53**. Pemanasan database dilakukan otomatis. Antarmuka API tersedia di [Swagger](http://127.0.0.1:8014/docs). Python 3.11+ dan browser yang mendukung WebGL diperlukan untuk penampil struktur. Setelah dependensi Python terpasang, dashboard, aset browser, dataset contoh, dan kedua struktur dapat digunakan secara offline.
+Buka [Bio53](http://127.0.0.1:8014/) dan pilih **Pakai data contoh TP53**. Pemanasan database dilakukan otomatis. Antarmuka API tersedia di [Swagger](http://127.0.0.1:8014/docs). Python 3.11+ dan browser yang mendukung WebGL diperlukan untuk penampil struktur. Setelah dependensi Python terpasang, dashboard, aset browser, dataset contoh, dan kedua struktur dapat digunakan secara offline.
 
 ## Alur penggunaan
 

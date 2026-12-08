@@ -23,7 +23,7 @@ def create_app(db_path=DB_PATH):
         seed(application.state.database)
         yield
 
-    application = FastAPI(title="TP53 Explorer", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None)
+    application = FastAPI(title="Bio53", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None)
     application.state.database = Database(db_path)
     application.state.limiter = RateLimiter()
     application.include_router(router)
@@ -37,7 +37,7 @@ def create_app(db_path=DB_PATH):
     def docs():
         return get_swagger_ui_html(
             openapi_url="/openapi.json",
-            title="TP53 Explorer · API",
+            title="Bio53 · API",
             swagger_js_url="/static/vendor/swagger-ui-bundle.js",
             swagger_css_url="/static/vendor/swagger-ui.css",
             swagger_favicon_url="/static/icon.svg",
