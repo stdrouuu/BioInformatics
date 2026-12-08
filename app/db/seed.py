@@ -41,7 +41,11 @@ def seed(database):
                 label=label,
                 color=color,
                 reviewed=sequence["description"].startswith("sp|"),
-                url=f"https://www.uniprot.org/uniprotkb/{accession}/entry",
+                url=(
+                    f"https://www.ncbi.nlm.nih.gov/protein/{accession}"
+                    if accession.startswith(("XP_", "NP_", "YP_", "WP_"))
+                    else f"https://www.uniprot.org/uniprotkb/{accession}/entry"
+                ),
             )
             save_sequence(db, sequence)
         for domain in FEATURES["domains"]:

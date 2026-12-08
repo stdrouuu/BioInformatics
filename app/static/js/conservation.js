@@ -1,3 +1,4 @@
+import { serverCopy, copy, translate, languageEvents } from './i18n.js';
 import {
   $,
   api,
@@ -6,6 +7,7 @@ import {
   el,
   table,
   percent,
+  sequenceLabel,
   focusColumn,
   selectRange,
   coordinatePositions,
@@ -34,7 +36,7 @@ function renderHotspots() {
   const target = $('hotspots');
   if (!hotspots.length) {
     target.replaceChildren(
-      el('p', { class: 'muted' }, 'Referensi P04637 diperlukan untuk memetakan hotspot.'),
+      el('p', { class: 'muted' }, copy('Referensi P04637 diperlukan untuk memetakan hotspot.')),
     );
     return;
   }
@@ -44,20 +46,20 @@ function renderHotspots() {
     return [
       button,
       spot.common.join(' / '),
-      spot.type,
+      copy(spot.type),
       spot.col,
       ...spot.residues.map((residue) => (residue.annotated ? `${residue.letter}${residue.pos ?? ''}` : '—')),
-      spot.identical ? 'Identik' : 'Bervariasi',
+      spot.identical ? copy('Identik') : copy('Bervariasi'),
     ];
   });
   target.replaceChildren(
     table(
       [
         'Hotspot',
-        'Varian manusia',
-        'Kategori',
-        'Kolom',
-        ...analysis.sequences.map((seq) => seq.label),
+        copy('Varian manusia'),
+        copy('Kategori'),
+        copy('Kolom'),
+        ...analysis.sequences.map(sequenceLabel),
         'Status',
       ],
       rows,
@@ -136,6 +138,7 @@ async function plot() {
   const indices = positions.map((position, i) => (position == null ? null : i)).filter((i) => i !== null);
   const x = indices.map((i) => positions[i]);
   const metric = $('metric').selectedOptions[0].textContent;
+  const columnLabel = translate(copy('Kolom'));
   const windowSize = Number($('smoothing').value);
   const threshold = Number($('threshold').value) / 100;
   const points = indices.map((i) => i + 1);
@@ -149,17 +152,17 @@ async function plot() {
       name: metric,
       type: 'scatter',
       line: { color: colors.line, width: 2 },
-      hovertemplate: `${metric} %{y:.1f}%<br>Kolom %{customdata}<extra></extra>`,
+      hovertemplate: `${metric} %{y:.1f}%<br>${columnLabel} %{customdata}<extra></extra>`,
     },
     {
       x,
       y: indices.map((i) => state.analysis.columns[i].gap_fraction * 100),
       customdata: points,
       mode: 'lines',
-      name: 'Fraksi gap',
+      name: translate(copy('Fraksi gap')),
       type: 'scatter',
       line: { color: colors.gap, width: 1.3 },
-      hovertemplate: 'Gap %{y:.1f}%<br>Kolom %{customdata}<extra></extra>',
+      hovertemplate: `Gap %{y:.1f}%<br>${columnLabel} %{customdata}<extra></extra>`,
     },
   ];
   const spots = state.analysis.annotations.hotspots.filter((spot) => positions[spot.col - 1] != null);
@@ -168,15 +171,15 @@ async function plot() {
       x: spots.map((spot) => positions[spot.col - 1]),
       y: spots.map((spot) => data[spot.col - 1] * 100),
       customdata: spots.map((spot) => spot.col),
-      text: spots.map((spot) => `${spot.common.join(' / ')} · ${spot.type}`),
-      name: 'Hotspot kanker',
+      text: spots.map((spot) => `${spot.common.join(' / ')} · ${translate(copy(spot.type))}`),
+      name: translate(copy('Hotspot kanker')),
       mode: 'markers',
       type: 'scatter',
       marker: { size: 8, color: colors.spot, line: { width: 1.2, color: 'white' } },
-      hovertemplate: '%{text}<br>Kolom %{customdata}<extra></extra>',
+      hovertemplate: `%{text}<br>${columnLabel} %{customdata}<extra></extra>`,
     });
   const axis = {
-    title: { text: state.coordinate === 'column' ? 'Kolom alignment' : 'Nomor residu', standoff: 6 },
+    title: { text: translate(copy(state.coordinate === 'column' ? 'Kolom alignment' : 'Nomor residu')), standoff: 6 },
     linecolor: theme('--chart-grid'),
     gridcolor: theme('--chart-grid'),
     rangeslider: {
@@ -226,7 +229,7 @@ async function plot() {
 }
 
 function drawChart() {
-  plot().catch((error) => toast(`Grafik tidak dapat digambar. ${error.message}`, true));
+  plot().catch((error) => toast(copy('Grafik tidak dapat digambar. {0}', serverCopy(error.message)), true));
 }
 
 async function loadMetric() {
@@ -241,22 +244,23 @@ async function loadMetric() {
     data = result.values;
     drawChart();
   } catch (error) {
-    toast(error.message, true);
+    toast(serverCopy(error.message), true);
   }
 }
 
 export function renderConservation() {
   const summary = state.analysis.summary;
   $('conservation-stats').replaceChildren(
-    metricCard('Kolom identik', `${summary.fully_identical_columns} / ${summary.aln_length}`),
-    metricCard('Identitas di DBD', percent(summary.mean_identity_dbd)),
-    metricCard('Identitas di luar DBD', percent(summary.mean_identity_other)),
+    metricCard(copy('Kolom identik'), `${summary.fully_identical_columns} / ${summary.aln_length}`),
+    metricCard(copy('Identitas di DBD'), percent(summary.mean_identity_dbd)),
+    metricCard(copy('Identitas di luar DBD'), percent(summary.mean_identity_other)),
   );
   renderHotspots();
   loadMetric();
 }
 
 export function initConservation() {
+  languageEvents.addEventListener('change', drawChart);
   $('metric').addEventListener('change', loadMetric);
   $('smoothing').addEventListener('change', loadMetric);
   $('threshold').addEventListener('input', (event) => {
@@ -280,6 +284,6 @@ export function initConservation() {
           if (state.analysis && plotInitialized)
             return window.Plotly.relayout($('chart'), domainShapes(coordinatePositions()));
         })
-        .catch((error) => toast(error.message, true));
+        .catch((error) => toast(serverCopy(error.message), true));
   });
 }

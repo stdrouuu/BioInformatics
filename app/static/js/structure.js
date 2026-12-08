@@ -1,3 +1,4 @@
+import { serverCopy, copy, joinCopy, setCopy } from './i18n.js';
 import { $, api, state, events, el, focusColumn, percent, saveBlob, toast } from './store.js';
 
 const structureData = new Map();
@@ -71,9 +72,13 @@ function identityColor(value) {
 
 function description(residue) {
   const mark = state.analysis?.annotations.structure_map[residue];
-  const hotspot = mark?.is_hotspot && state.hotspots ? ' · Hotspot kanker' : '';
-  const modelled = model?.selectedAtoms({ chain: structure?.chain, resi: residue, atom: 'CA' }).length;
-  return `Residu ${residue}${mark ? ` · Kolom ${mark.col} · Identitas ${percent(mark.identity)}${hotspot}` : ''}${modelled ? '' : ' · Di luar koordinat model'}`;
+  const parts = [copy('Residu {0}', residue)];
+  if (mark) parts.push(copy('Kolom {0} · Identitas {1}', mark.col, percent(mark.identity)));
+  if (mark?.is_hotspot && state.hotspots) parts.push(copy('Hotspot kanker'));
+  if (!model?.selectedAtoms({ chain: structure?.chain, resi: residue, atom: 'CA' }).length) {
+    parts.push(copy('Di luar koordinat model'));
+  }
+  return joinCopy(parts, ' · ');
 }
 
 function focusStyle() {
@@ -81,7 +86,7 @@ function focusStyle() {
   viewer.removeAllLabels();
   const mark = state.focus ? state.analysis.columns[state.focus - 1] : null;
   if (mark?.human_pos) {
-    $('structure-info').textContent = description(mark.human_pos);
+    setCopy($('structure-info'), description(mark.human_pos));
     const atoms = model.selectedAtoms({ chain: structure.chain, resi: mark.human_pos, atom: 'CA' });
     if (atoms.length)
       viewer.addLabel(`${atoms[0].resn} ${mark.human_pos}`, {
@@ -92,11 +97,11 @@ function focusStyle() {
         inFront: true,
       });
   } else if (state.focus) {
-    $('structure-info').textContent = `Kolom ${state.focus} · Gap pada acuan manusia`;
+    setCopy($('structure-info'), copy('Kolom {0} · Gap pada acuan manusia', state.focus));
   } else if (state.range) {
-    $('structure-info').textContent = `Rentang kolom ${state.range.join('–')}`;
+    setCopy($('structure-info'), copy('Rentang kolom {0}', state.range.join('–')));
   } else {
-    $('structure-info').textContent = structure.label;
+    setCopy($('structure-info'), copy(structure.label));
   }
   viewer.render();
 }
@@ -133,12 +138,12 @@ function styleStructure() {
       { sphere: { color: '#ff587d', radius: 1.42 } },
       true,
     );
-  rendering?.catch?.(() => toast('Permukaan struktur tidak dapat digambar.', true));
+  rendering?.catch?.(() => toast(copy('Permukaan struktur tidak dapat digambar.'), true));
   const legend = $('model-legend');
   if (mode === 'conservation') {
     legend.replaceChildren(
       el('div', { class: 'model-scale' }),
-      el('div', { class: 'between' }, el('span', {}, '0% identitas'), el('span', {}, '100%')),
+      el('div', { class: 'between' }, el('span', {}, copy('0% identitas')), el('span', {}, '100%')),
     );
   } else {
     const keys =
@@ -162,7 +167,7 @@ async function loadStructure() {
   if (!state.analysis || !structures.length) return;
   const token = ++revision;
   const selected = structures.find((item) => item.name === $('structure-choice').value) || structures[0];
-  $('structure-message').textContent = 'Memuat struktur…';
+  setCopy($('structure-message'), copy('Memuat struktur…'));
   try {
     if (!window.$3Dmol) throw new Error('Pustaka visualisasi tidak tersedia.');
     const raw = await loadCoordinates(selected.name);
@@ -179,13 +184,13 @@ async function loadStructure() {
     model.setClickable(protein, true, (atom) => {
       const mark = state.analysis?.annotations.structure_map[atom.resi];
       if (mark) focusColumn(mark.col, '3d');
-      else $('structure-info').textContent = description(atom.resi);
+      else setCopy($('structure-info'), description(atom.resi));
     });
     model.setHoverable(
       protein,
       true,
       (atom) => {
-        $('structure-info').textContent = description(atom.resi);
+        setCopy($('structure-info'), description(atom.resi));
       },
       focusStyle,
     );
@@ -197,13 +202,12 @@ async function loadStructure() {
     viewer.zoomTo({ chain: [structure.chain, ...structure.dna_chains] });
     if (structure.kind === 'experimental') viewer.zoom(1.14);
     initialView = viewer.getView();
-    $('structure-message').textContent =
-      structure.kind === 'experimental'
-        ? 'Struktur eksperimental · Rantai B dan DNA'
-        : 'Model prediksi · AlphaFold DB';
+    setCopy($('structure-message'), structure.kind === 'experimental'
+        ? copy('Struktur eksperimental · Rantai B dan DNA')
+        : copy('Model prediksi · AlphaFold DB'));
     styleStructure();
   } catch (error) {
-    $('structure-message').textContent = `Struktur gagal dimuat. ${error.message}`;
+    setCopy($('structure-message'), copy('Struktur gagal dimuat. {0}', serverCopy(error.message)));
   }
 }
 
@@ -213,13 +217,13 @@ export async function renderStructure() {
       structures = await api('/structures');
       structures.sort((a, b) => Number(a.kind === 'alphafold') - Number(b.kind === 'alphafold'));
       $('structure-choice').replaceChildren(
-        ...structures.map((item) => el('option', { value: item.name }, item.label)),
+        ...structures.map((item) => el('option', { value: item.name }, copy(item.label))),
       );
     }
     if (model && structure?.name === $('structure-choice').value) styleStructure();
     else await loadStructure();
   } catch (error) {
-    $('structure-message').textContent = error.message;
+    setCopy($('structure-message'), serverCopy(error.message));
   }
 }
 
@@ -252,7 +256,7 @@ export function initStructure() {
     try {
       saveBlob(await structureSnapshot(), 'tp53-struktur.png');
     } catch (error) {
-      toast(error.message, true);
+      toast(serverCopy(error.message), true);
     }
   });
 }

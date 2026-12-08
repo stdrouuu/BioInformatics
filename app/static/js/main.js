@@ -1,3 +1,4 @@
+import { serverCopy, copy, copyNode, currentLanguage, formatCopy, joinCopy, setLanguage, registerStaticCopy, setCopy, setCopyAttribute, translate } from './i18n.js';
 import {
   $,
   api,
@@ -5,6 +6,7 @@ import {
   events,
   el,
   icon,
+  refreshIcons,
   table,
   percent,
   message,
@@ -14,6 +16,9 @@ import {
   selectRange,
   classNames,
   methodNames,
+  sequenceLabel,
+  workspace,
+  setWorkspaceId,
 } from './store.js';
 import { initAlignment, renderAlignment, speciesName } from './alignment.js';
 import { initConservation, renderConservation } from './conservation.js';
@@ -21,12 +26,36 @@ import { initHero, initStructure, renderStructure, structureSnapshot } from './s
 
 let presets = [];
 let uploads = [];
-let selectedPresetIds = new Set();
-let inputMode = 'preset';
+let selectedSequenceIds = new Set();
+let demoMode = false;
 let busy = false;
 let requestVersion = 0;
 let tripletVersion = 0;
-let latestId = null;
+const projectsKey = 'bio53-projects';
+const defaultProjectName = 'Studi komparatif TP53';
+const activeProjectKey = 'bio53-active-project';
+let projects = (() => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(projectsKey) || '[]');
+    if (!Array.isArray(stored)) return [];
+    const valid = stored.filter((project) => project?.id && project?.workspaceId && project?.name);
+    // Older workspaces stored the built-in name without a flag.
+    return valid.map((project, index) => ({
+      ...project,
+      defaultName: project.defaultName ?? (index === 0 && project.name === defaultProjectName),
+    }));
+  } catch {
+    return [];
+  }
+})();
+if (!localStorage.getItem(projectsKey)) {
+  projects = [{ id: crypto.randomUUID(), name: defaultProjectName, defaultName: true, workspaceId: workspace, createdAt: new Date().toISOString() }];
+  localStorage.setItem(projectsKey, JSON.stringify(projects));
+}
+let activeProjectId = localStorage.getItem(activeProjectKey);
+if (!projects.some((project) => project.id === activeProjectId)) activeProjectId = projects[0]?.id || null;
+setWorkspaceId(projects.find((project) => project.id === activeProjectId)?.workspaceId || 'bio53-empty-workspace');
+let editingProjectId = null;
 
 const categoryColors = {
   identical_all: '#69b995',
@@ -35,20 +64,179 @@ const categoryColors = {
   gap: '#a6aec0',
 };
 const categoryNames = {
-  identical_all: 'Identik bertiga',
-  pair_identical: 'Dua identik',
-  all_different: 'Semua berbeda',
+  identical_all: copy('Identik bertiga'),
+  pair_identical: copy('Dua identik'),
+  all_different: copy('Semua berbeda'),
   gap: 'Gap',
 };
-const countFormat = new Intl.NumberFormat('id-ID');
-
+const displayCount = (value) => formatCopy((locale) => value.toLocaleString(locale));
 const pageCopy = {
   start: ['Mulai dari sini', 'Mulai analisis protein p53 atau kelola data Anda.'],
-  history: ['Riwayat', 'Semua analisis yang tersimpan pada workspace browser ini.'],
-  data: ['Data', 'Sekuens referensi TP53, berkas unggahan, dan sumber data.'],
+  projects: ['Proyek', 'Setiap proyek menyimpan dataset dan analisis secara terpisah.'],
+  data: ['Data', 'Kelola data penelitian, jalankan analisis, dan simpan temuan dalam satu proyek.'],
   analysis: ['Analisis', 'Bandingkan protein p53: alignment, BLAST, konservasi, struktur, dan triplet.'],
   report: ['Laporan', 'Ringkasan temuan dan ekspor hasil analisis yang dipilih.'],
 };
+
+function activeProject() {
+  return projects.find((project) => project.id === activeProjectId) || null;
+}
+
+function projectName(project) {
+  return project.defaultName ? copy(defaultProjectName) : project.name;
+}
+
+function displayDate(value) {
+  return formatCopy((locale) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)),
+  );
+}
+
+function saveProjects() {
+  localStorage.setItem(projectsKey, JSON.stringify(projects));
+  localStorage.setItem(activeProjectKey, activeProjectId || '');
+}
+
+function renderProjects() {
+  const list = $('project-list');
+  if (!list) return;
+  if (!projects.length) {
+    list.replaceChildren(
+      el('div', { class: 'project-empty' },
+        el('span', { class: 'project-empty-icon' }, icon('folder')),
+        el('div', {}, el('h3', {}, copy('Belum ada proyek')), el('p', {}, copy('Buat proyek baru untuk mulai mengelola dataset dan analisis.'))),
+      ),
+    );
+    refreshIcons(list);
+    return;
+  }
+  list.replaceChildren(...projects.map((project) => {
+    const open = el(
+      'button',
+      { type: 'button', class: 'project-open' },
+      el('span', { class: 'project-folder' }, icon('folder')),
+      el('span', { class: 'project-info' },
+        el('span', { class: 'project-title-line' }, el('strong', {}, projectName(project))),
+        el('small', {}, `Dibuat ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(project.createdAt || Date.now()))}`),
+      ),
+      icon('chevron-right'),
+    );
+    open.addEventListener('click', () => activateProject(project.id));
+    const row = el('div', { class: 'project-row' }, open);
+    const remove = el('button', {
+      type: 'button',
+      class: 'icon-button project-delete',
+      'aria-label': copy('Hapus proyek {0}', projectName(project)),
+      title: copy('Hapus proyek {0}', projectName(project)),
+    }, icon('trash'));
+    remove.addEventListener('click', () => deleteProject(project.id));
+    row.append(remove);
+    return row;
+  }));
+  refreshIcons(list);
+}
+
+async function deleteProject(projectId) {
+  const project = projects.find((item) => item.id === projectId);
+  if (!project) return;
+  if (!window.confirm(translate(copy('Hapus proyek “{0}” beserta data dan analisisnya?', projectName(project))))) return;
+  const wasActive = activeProjectId === project.id;
+  const previousWorkspace = activeProject()?.workspaceId;
+  setWorkspaceId(project.workspaceId);
+  try {
+    await api('/workspace', { method: 'DELETE' });
+    projects = projects.filter((item) => item.id !== projectId);
+    if (wasActive) activeProjectId = projects[0]?.id || null;
+    saveProjects();
+    if (wasActive && activeProject()) {
+      await activateProject(activeProjectId);
+      openPage('projects');
+    } else if (wasActive) {
+      activeProjectId = null;
+      setWorkspaceId('bio53-empty-workspace');
+      uploads = [];
+      selectedSequenceIds = new Set();
+      resetAnalysis();
+      saveProjects();
+      renderProjects();
+      openPage('projects');
+    } else {
+      if (previousWorkspace) setWorkspaceId(previousWorkspace);
+      renderProjects();
+    }
+  } catch (error) {
+    if (previousWorkspace) setWorkspaceId(previousWorkspace);
+    toast(serverCopy(error.message), true);
+  }
+}
+
+async function deleteAllProjects() {
+  if (!projects.length) return;
+  if (!window.confirm(translate(copy('Hapus semua {0} proyek beserta data dan analisisnya? Tindakan ini tidak dapat dibatalkan.', projects.length)))) return;
+  const remaining = [...projects];
+  const previousWorkspace = activeProject()?.workspaceId;
+  try {
+    for (const project of remaining) {
+      setWorkspaceId(project.workspaceId);
+      await api('/workspace', { method: 'DELETE' });
+      projects = projects.filter((item) => item.id !== project.id);
+      if (activeProjectId === project.id) activeProjectId = null;
+      saveProjects();
+    }
+    activeProjectId = null;
+    setWorkspaceId('bio53-empty-workspace');
+    uploads = [];
+    selectedSequenceIds = new Set();
+    demoMode = false;
+    resetAnalysis();
+    renderUploads();
+    renderSequenceOptions();
+    renderDataset();
+    renderProjects();
+  } catch (error) {
+    if (activeProject()) setWorkspaceId(activeProject().workspaceId);
+    else setWorkspaceId(previousWorkspace || 'bio53-empty-workspace');
+    renderProjects();
+    toast(copy('Sebagian proyek mungkin sudah terhapus. {0}', serverCopy(error.message)), true);
+  }
+}
+
+function openProjectDialog(project = null) {
+  editingProjectId = project?.id || null;
+  setCopy($('project-dialog-title'), project ? copy('Ubah nama proyek') : copy('Buat proyek baru'));
+  setCopy($('project-dialog-copy'), project
+    ? copy('Perbarui nama proyek Anda.')
+    : copy('Beri nama proyek, lalu tambahkan dataset Anda di halaman Data.'));
+  const submit = $('project-submit');
+  submit.replaceChildren(...(project ? [] : [icon('plus'), ' ']), copyNode(copy(project ? 'Simpan perubahan' : 'Buat proyek')));
+  refreshIcons($('project-submit'));
+  $('project-name').value = project ? translate(projectName(project)) : '';
+  $('project-dialog-error').hidden = true;
+  $('project-dialog').showModal();
+  requestAnimationFrame(() => $('project-name').focus());
+}
+
+async function activateProject(projectId) {
+  const project = projects.find((item) => item.id === projectId);
+  if (!project) return;
+  activeProjectId = project.id;
+  demoMode = false;
+  saveProjects();
+  setWorkspaceId(project.workspaceId);
+  uploads = [];
+  selectedSequenceIds = new Set(presets.map((sequence) => sequence.id));
+  resetAnalysis();
+  try {
+    uploads = await api('/datasets/uploads');
+    renderUploads();
+    renderSequenceOptions();
+    renderDataset();
+    renderProjects();
+    openPage('data');
+  } catch (error) {
+    toast(serverCopy(error.message), true);
+  }
+}
 
 /* ============================== NAVIGASI ============================== */
 
@@ -63,9 +251,10 @@ function openPage(name) {
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
-  $('page-heading').textContent = pageCopy[page][0];
-  $('page-subtitle').textContent = pageCopy[page][1];
-  $('breadcrumb-page').textContent = pageCopy[page][0];
+  const [heading, subtitle] = pageCopy[page];
+  setCopy($('page-heading'), (page === 'data' && activeProject() && projectName(activeProject())) || copy(heading));
+  setCopy($('page-subtitle'), copy(subtitle));
+  setCopy($('breadcrumb-page'), copy(heading));
   if (page === 'analysis') {
     const has = Boolean(state.analysis);
     $('analysis-empty').hidden = has;
@@ -79,6 +268,7 @@ function openPage(name) {
   }
   $('new-analysis').hidden = !(state.analysis && page === 'analysis');
   $('open-report-btn').hidden = !(state.analysis && page === 'analysis');
+  $('edit-project').hidden = page !== 'data';
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
@@ -109,6 +299,7 @@ const legacySections = {
   ringkasan: 'summary',
   laporan: 'report',
   report: 'report',
+  projects: 'projects',
 };
 
 function openSection(name) {
@@ -121,7 +312,7 @@ function openSection(name) {
     openPage('report');
     return;
   }
-  if (['start', 'history'].includes(target)) {
+  if (['start', 'projects'].includes(target)) {
     openPage(target);
     return;
   }
@@ -139,6 +330,7 @@ function showApp(page = 'start') {
 }
 
 function showLanding() {
+  demoMode = false;
   $('app-view').hidden = true;
   $('landing-view').hidden = false;
   document.body.classList.remove('in-app');
@@ -177,11 +369,48 @@ function renderOrbit() {
   )}</g></svg>`;
 }
 
+function applyLanguage(language) {
+  setLanguage(language);
+  document.querySelectorAll('.lang-option').forEach((option) => {
+    const selected = option.dataset.language === currentLanguage;
+    option.classList.toggle('on', selected);
+    option.setAttribute('aria-pressed', selected ? 'true' : 'false');
+  });
+  document.querySelectorAll('.lang-menu').forEach((menu) => { menu.hidden = true; });
+  document.querySelectorAll('.lang-trigger').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+}
+
+function setupLanguageControls() {
+  document.querySelectorAll('.lang-switch').forEach((switcher) => {
+    const trigger = switcher.querySelector('.lang-trigger');
+    const menu = switcher.querySelector('.lang-menu');
+    trigger?.addEventListener('click', () => {
+      const open = menu.hidden;
+      menu.hidden = !open;
+      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    switcher.querySelectorAll('.lang-option').forEach((option) => {
+      option.addEventListener('click', () => applyLanguage(option.dataset.language));
+    });
+  });
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('.lang-switch')) return;
+    document.querySelectorAll('.lang-menu').forEach((menu) => { menu.hidden = true; });
+    document.querySelectorAll('.lang-trigger').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+  });
+  registerStaticCopy();
+  applyLanguage(currentLanguage);
+}
+
 function setupLanding() {
   const demo = () => {
+    demoMode = true;
+    selectedSequenceIds = new Set(presets.map((sequence) => sequence.id));
+    renderSequenceOptions();
+    renderDataset();
+    renderUploads();
     showApp('analysis');
-    setInputMode('preset');
-    run('preset');
+    run();
   };
   const enter = () => showApp('start');
   $('landing-enter')?.addEventListener('click', enter);
@@ -223,6 +452,7 @@ function setupRail() {
   $('rail-toggle')?.addEventListener('click', () => {
     const expanded = shell.classList.toggle('rail-expanded');
     $('rail-toggle').setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    setCopyAttribute($('rail-toggle'), 'aria-label', copy(expanded ? 'Ringkas sidebar' : 'Perluas sidebar'));
   });
   mobile?.addEventListener('click', () => {
     const open = rail.classList.toggle('open');
@@ -243,33 +473,59 @@ function setupRail() {
 
 function setupWorkspaceActions() {
   const demo = () => {
+    demoMode = true;
+    selectedSequenceIds = new Set(presets.map((sequence) => sequence.id));
+    renderSequenceOptions();
+    renderDataset();
+    renderUploads();
     showApp('analysis');
-    setInputMode('preset');
-    run('preset');
-  };
-  const fresh = () => {
-    if (state.analysis) resetAnalysis();
-    showApp('analysis');
-    setInputMode('upload');
-    openTab('summary');
-    $('fasta-drop').focus();
+    run();
   };
   $('start-demo')?.addEventListener('click', demo);
-  $('data-load-demo')?.addEventListener('click', demo);
-  $('start-new')?.addEventListener('click', fresh);
-  $('data-upload')?.addEventListener('click', fresh);
+  $('data-load-demo')?.addEventListener('click', () => openPage('analysis'));
+  $('start-new')?.addEventListener('click', () => openProjectDialog());
+  $('edit-project')?.addEventListener('click', () => openProjectDialog(activeProject()));
+  $('project-cancel')?.addEventListener('click', () => $('project-dialog').close());
+  $('project-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const name = $('project-name').value.trim();
+    if (!name) {
+      setCopy($('project-dialog-error'), copy('Masukkan nama proyek.'));
+      $('project-dialog-error').hidden = false;
+      return;
+    }
+    if (editingProjectId) {
+      const project = projects.find((item) => item.id === editingProjectId);
+      if (project && name !== translate(projectName(project))) {
+        project.name = name;
+        project.defaultName = false;
+      }
+      saveProjects();
+      renderProjects();
+      $('project-dialog').close();
+      openPage('data');
+      return;
+    }
+    const project = {
+      id: crypto.randomUUID(),
+      name,
+      defaultName: false,
+      workspaceId: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+    };
+    projects.push(project);
+    activeProjectId = project.id;
+    saveProjects();
+    $('project-dialog').close();
+    await activateProject(project.id);
+  });
+  $('projects-new')?.addEventListener('click', () => openProjectDialog());
+  $('projects-delete-all')?.addEventListener('click', deleteAllProjects);
   $('new-analysis')?.addEventListener('click', () => {
     resetAnalysis();
-    setInputMode('preset');
     openPage('analysis');
     openTab('summary');
   });
-  $('start-recent-open')?.addEventListener('click', () => {
-    if (latestId != null) {
-      openAnalysis(latestId).then(() => openSection('summary')).catch((error) => toast(error.message, true));
-    }
-  });
-  $('data-history-link')?.addEventListener('click', () => openPage('history'));
   $('glossary-open')?.addEventListener('click', () => $('glossary-dialog').showModal());
   $('analysis-tabs')?.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-tab]');
@@ -301,69 +557,55 @@ function setBusy(value, stage = 0, text = '') {
   busy = value;
   $('run-state').hidden = !value;
   $('run-progress').value = stage;
-  $('run-message').textContent = text;
+  setCopy($('run-message'), text);
+  $('fasta-drop').setAttribute('aria-disabled', value ? 'true' : 'false');
   document.querySelectorAll('.demo-button').forEach((button) => {
     button.disabled = value;
   });
   $('msa-upload').disabled = value;
   $('blast-upload').disabled = value || !state.analysis;
+  $('fasta-text-submit').disabled = value;
   syncRunButton();
 }
 
 function syncRunButton() {
-  const standalone = $('upload-mode').value === 'upload_query';
-  const selectedCount = inputMode === 'preset' ? selectedPresetIds.size : uploads.length;
-  $('run-analysis').disabled =
-    busy ||
-    (inputMode === 'preset' && selectedCount < 3) ||
-    (inputMode === 'upload' && (!uploads.length || (standalone && uploads.length < 3)));
-  if (inputMode === 'preset') {
-    $('selection-count').textContent = `${selectedCount} dari ${presets.length} dipilih`;
-    $('selection-summary').textContent = `${selectedCount} dari ${presets.length} sekuens dipilih`;
-  } else {
-    $('selection-count').textContent = `${uploads.length} unggahan`;
-    $('selection-summary').textContent = `${uploads.length} sekuens unggahan siap dianalisis.`;
-  }
-  if (inputMode === 'upload' && standalone && uploads.length < 3) {
-    message(
-      'upload-message',
-      `Minimal 3 sekuens diperlukan untuk MSA. Kamu memilih ${uploads.length}.`,
-      Boolean(uploads.length),
-    );
-  } else if ($('upload-message').textContent.startsWith('Minimal 3')) {
-    message('upload-message');
-  }
+  const selectedCount = selectedSequenceIds.size;
+  const availableCount = demoMode ? presets.length : presets.length + uploads.length;
+  $('run-analysis').disabled = busy || selectedCount < 3;
+  setCopy($('selection-count'), copy('{0} dari {1} dipilih', selectedCount, availableCount));
+  setCopy($('selection-summary'), copy('{0} dari {1} sekuens dipilih', selectedCount, availableCount));
 }
 
-function setInputMode(mode) {
-  inputMode = mode;
-  for (const key of ['preset', 'upload'])
-    $(`mode-${key}`).setAttribute('aria-pressed', key === mode ? 'true' : 'false');
-  $('upload-options').hidden = mode === 'preset';
-  $('preset-sequences').hidden = mode !== 'preset';
-  $('fasta-drop').hidden = mode === 'preset';
-  $('uploads').hidden = mode === 'preset' || !uploads.length;
+function updateSequenceSelection(sequence, checked) {
+  if (checked) selectedSequenceIds.add(sequence.id);
+  else selectedSequenceIds.delete(sequence.id);
+  document.querySelectorAll('[data-sequence-id]').forEach((label) => {
+    if (label.dataset.sequenceId !== String(sequence.id)) return;
+    const checkbox = label.querySelector('input[type="checkbox"]');
+    if (checkbox) checkbox.checked = checked;
+    label.classList.toggle('on', checked);
+  });
   syncRunButton();
 }
 
-function renderPresetSequences() {
-  $('preset-sequences').replaceChildren(
-    ...presets.map((sequence) => {
-      const checked = selectedPresetIds.has(sequence.id);
+function renderSequenceOptions() {
+  const sequences = demoMode ? presets : [...presets, ...uploads];
+  $('sequence-options').replaceChildren(
+    ...sequences.map((sequence) => {
+      const checked = selectedSequenceIds.has(sequence.id);
       const checkbox = el('input', { type: 'checkbox', checked: checked ? '' : null });
       const label = el(
         'label',
-        { class: checked ? 'on' : null },
+        {
+          class: `sequence-option-${sequence.source === 'upload' ? 'upload' : 'preset'}${checked ? ' on' : ''}`,
+          title: sequence.source === 'upload' ? copy('Diunggah dari halaman Data') : 'Dataset TP53',
+          'data-sequence-id': sequence.id,
+        },
         checkbox,
-        el('span', { class: 'sequence-option-name' }, sequence.label),
-        el('small', { class: 'sequence-option-id' }, sequence.accession),
+        el('span', { class: 'sequence-option-name' }, sequenceLabel(sequence)),
+        el('small', { class: 'sequence-option-id' }, sequence.source === 'upload' ? copy('Unggahan · {0}', sequence.accession) : sequence.accession),
       );
-      checkbox.addEventListener('change', () => {
-        if (checkbox.checked) selectedPresetIds.add(sequence.id);
-        else selectedPresetIds.delete(sequence.id);
-        checkbox.closest('label').classList.toggle('on', checkbox.checked);
-        syncRunButton();
-      });
+      checkbox.addEventListener('change', () => updateSequenceSelection(sequence, checkbox.checked));
       return label;
     }),
   );
@@ -372,29 +614,52 @@ function renderPresetSequences() {
 /* ============================== DATASET ============================== */
 
 function sequenceInfo(item) {
-  const mass =
-    item.mass == null
-      ? 'Massa tidak tersedia (residu ambigu)'
-      : `Massa ${(item.mass / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} kDa`;
-  return `${mass}${item.gc == null ? '' : ` · GC ${percent(item.gc)}`} · ${Object.entries(item.composition)
-    .map(([aa, count]) => `${aa} ${count}`)
-    .join(', ')}`;
+  const mass = item.mass == null
+    ? copy('Massa tidak tersedia (residu ambigu)')
+    : copy('Massa {0} kDa', formatCopy((locale) => (item.mass / 1000).toLocaleString(locale, { maximumFractionDigits: 2 })));
+  const composition = Object.entries(item.composition).map(([aa, count]) => aa + ' ' + count).join(', ');
+  const gc = item.gc == null ? [] : [copy('GC {0}', percent(item.gc))];
+  return joinCopy([mass, ...gc, composition], ' · ');
+}
+
+function accessionUrl(accession) {
+  if (/^(?:NP|XP|YP|WP)_/i.test(accession)) return `https://www.ncbi.nlm.nih.gov/protein/${encodeURIComponent(accession)}`;
+  if (/^(?:[OPQ]\d[A-Z0-9]{3}\d|[A-NR-Z]\d[A-Z][A-Z0-9]{2}\d)$/i.test(accession)) {
+    return `https://www.uniprot.org/uniprotkb/${encodeURIComponent(accession)}/entry`;
+  }
+  return null;
 }
 
 function renderDataset() {
-  const shown = state.analysis?.sequences ?? presets;
+  const shown = demoMode ? presets : [...presets, ...uploads];
   const rows = shown.map((seq) => {
-    const origin = seq.url
-      ? el('a', { href: seq.url, target: '_blank', rel: 'noreferrer', class: 'mono' }, seq.accession)
+    const isDemoSequence = seq.source === 'preset';
+    const sourceUrl = seq.url || accessionUrl(seq.accession);
+    const origin = sourceUrl
+      ? el('a', { href: sourceUrl, target: '_blank', rel: 'noreferrer', class: 'mono' }, seq.accession)
       : el('span', { class: 'mono' }, seq.accession);
     const summary = el(
       'details',
       { class: 'record-inspect' },
-      el('summary', {}, seq.molecule === 'dna' ? 'GC & komposisi' : 'Komposisi & massa'),
+      el('summary', {}, seq.molecule === 'dna' ? copy('GC & komposisi') : copy('Komposisi & massa')),
       el('div', {}, sequenceInfo(seq)),
     );
     return [
-      speciesName(seq),
+      (() => {
+        const checked = selectedSequenceIds.has(seq.id);
+        const checkbox = el('input', { type: 'checkbox', checked: checked ? '' : null });
+        const label = el('label', {
+          class: `dataset-check${checked ? ' on' : ''}`,
+          'data-sequence-id': seq.id,
+          'aria-label': copy('Sertakan {0} dalam analisis', sequenceLabel(seq)),
+        }, checkbox);
+        checkbox.addEventListener('change', () => updateSequenceSelection(seq, checkbox.checked));
+        return label;
+      })(),
+      el('div', { class: isDemoSequence ? 'dataset-species demo-study' : 'dataset-species' },
+        speciesName(seq),
+        isDemoSequence ? el('span', { class: 'demo-study-label' }, copy('Demo study')) : null,
+      ),
       el(
         'div',
         {},
@@ -407,31 +672,31 @@ function renderDataset() {
   });
   $('dataset-table').replaceChildren(
     shown.length
-      ? table(['Spesies / sekuens', 'Aksesi', 'Panjang', 'Ringkasan'], rows)
-      : el('p', { class: 'muted padded' }, 'Dataset tidak tersedia.'),
+      ? table([copy('Pakai'), copy('Spesies / sekuens'), copy('Aksesi'), copy('Panjang'), copy('Ringkasan')], rows)
+      : el('p', { class: 'muted padded' }, copy('Dataset tidak tersedia.')),
   );
-  $('dataset-count').textContent = state.analysis ? `${shown.length} sekuens` : `${shown.length} spesies`;
-  $('dataset-title').textContent =
-    state.analysis && state.analysis.analysis.mode !== 'preset'
-      ? 'Sekuens dalam analisis'
-      : 'Referensi TP53';
+  setCopy($('dataset-count'), demoMode ? `${presets.length} dataset TP53` : copy('{0} TP53 · {1} unggahan', presets.length, uploads.length));
+  setCopy($('dataset-title'), copy('Sekuens tersedia'));
 }
 
 function renderUploads() {
   $('uploads').replaceChildren(
-    ...uploads.map((seq) => {
+    ...(demoMode ? [] : uploads).map((seq) => {
       const remove = el(
         'button',
-        { type: 'button', class: 'icon-button', 'aria-label': `Hapus ${seq.label}` },
+        { type: 'button', class: 'icon-button', 'aria-label': copy('Hapus {0}', seq.label) },
         icon('close'),
       );
       remove.addEventListener('click', async () => {
         try {
           await api(`/sequences/${seq.id}`, { method: 'DELETE' });
           uploads = uploads.filter((item) => item.id !== seq.id);
+          selectedSequenceIds.delete(seq.id);
           renderUploads();
+          renderSequenceOptions();
+          renderDataset();
         } catch (error) {
-          message('upload-message', error.message, true);
+          message('data-upload-message', serverCopy(error.message), true);
         }
       });
       return el(
@@ -446,16 +711,20 @@ function renderUploads() {
       );
     }),
   );
-  $('uploads').hidden = inputMode !== 'upload' || !uploads.length;
+  refreshIcons($('uploads'));
+  $('uploads').hidden = demoMode || !uploads.length;
   syncRunButton();
 }
 
-async function uploadFasta(file, aligned = false) {
+async function uploadFasta(file, aligned = false, fromText = false) {
   if (!file || busy) return;
-  if (!aligned) setInputMode('upload');
-  const slot = aligned ? 'msa-message' : 'upload-message';
-  message(slot, `Membaca ${file.name}…`);
-  setBusy(true, 1, 'Memvalidasi FASTA…');
+  if (demoMode && !aligned) {
+    message('data-upload-message', copy('Mode demo hanya memakai lima sekuens TP53 bawaan.'), true);
+    return;
+  }
+  const slot = aligned ? 'msa-message' : 'data-upload-message';
+  message(slot, copy('Membaca {0}…', file.name));
+  setBusy(true, 1, copy('Memvalidasi FASTA…'));
   try {
     if (aligned && state.analysis) {
       const meta = await api(`/analyses/${state.analysis.analysis.id}/msa/upload`, {
@@ -463,14 +732,14 @@ async function uploadFasta(file, aligned = false) {
         body: uploadBody(file),
       });
       await openAnalysis(meta.id);
-      message(slot, `MSA ${file.name} dimuat.`);
+      message(slot, copy('MSA {0} dimuat.', file.name));
       openSection('msa');
     } else {
       if (aligned) {
         const response = await api('/alignments/upload', { method: 'POST', body: uploadBody(file) });
         await openAnalysis(response.id);
         openSection('msa');
-        message(slot, `MSA ${file.name} dimuat.`);
+        message(slot, copy('MSA {0} dimuat.', file.name));
       } else {
         const result = await api('/datasets/upload', {
           method: 'POST',
@@ -479,38 +748,44 @@ async function uploadFasta(file, aligned = false) {
         const next = new Map(uploads.map((sequence) => [sequence.id, sequence]));
         result.sequences.forEach((sequence) => next.set(sequence.id, sequence));
         uploads = [...next.values()];
-        message(slot, `${result.sequences.length} sekuens dibaca dari ${file.name}.`);
+        result.sequences.forEach((sequence) => selectedSequenceIds.add(sequence.id));
+        if (fromText) $('fasta-text').value = '';
+        message(slot, copy('{0} sekuens dibaca dari {1}.', result.sequences.length, file.name));
         renderUploads();
+        renderSequenceOptions();
+        renderDataset();
       }
     }
   } catch (error) {
-    message(slot, error.message, true);
-    toast(error.message, true);
+    message(slot, serverCopy(error.message), true);
+    toast(serverCopy(error.message), true);
   } finally {
     setBusy(false);
   }
 }
 
-async function run(mode) {
+async function run() {
   if (busy) return;
-  setBusy(true, 1, 'Memeriksa sekuens…');
+  setBusy(true, 1, copy('Memeriksa sekuens…'));
   message('upload-message');
   try {
-    const sequence_ids = mode === 'preset' ? [...selectedPresetIds] : uploads.map((seq) => seq.id);
-    setBusy(true, 2, 'Menyiapkan alignment dan konservasi…');
+    const sequence_ids = [...selectedSequenceIds];
+    const presetIds = new Set(presets.map((sequence) => sequence.id));
+    const mode = sequence_ids.every((id) => presetIds.has(id)) ? 'preset' : 'upload_query';
+    setBusy(true, 2, copy('Menyiapkan alignment dan konservasi…'));
     let meta = await api('/analyses', { method: 'POST', body: { mode, sequence_ids } });
     while (['pending', 'running'].includes(meta.status)) {
       await new Promise((resolve) => setTimeout(resolve, 450));
       meta = await api(`/analyses/${meta.id}`);
     }
     if (meta.status === 'error') throw new Error(meta.error?.message || 'Analisis gagal.');
-    setBusy(true, 3, 'Membuka hasil dan visualisasi…');
+    setBusy(true, 3, copy('Membuka hasil dan visualisasi…'));
     await openAnalysis(meta.id);
-    toast('Analisis tersimpan di riwayat.');
+    toast(copy('Analisis selesai.'));
     openSection('summary');
   } catch (error) {
-    message('upload-message', error.message, true);
-    toast(error.message, true);
+    message('upload-message', serverCopy(error.message), true);
+    toast(serverCopy(error.message), true);
   } finally {
     setBusy(false);
   }
@@ -556,7 +831,7 @@ function blastDetails(hit) {
         el(
           'p',
           { class: 'muted' },
-          `Kolom gap HSP pada query ${hsp.query_gap_columns.join(', ') || '—'} · pada hit ${hsp.hit_gap_columns.join(', ') || '—'}`,
+          copy('Kolom gap HSP pada query {0} · pada hit {1}', hsp.query_gap_columns.join(', ') || '—', hsp.hit_gap_columns.join(', ') || '—'),
         ),
         pre,
       ),
@@ -570,9 +845,9 @@ function renderBlast(reset = false) {
   $('blast-filters').hidden = !blast;
   const box = $('blast-content');
   if (!blast) {
-    $('blast-meta').textContent = '';
+    setCopy($('blast-meta'), '');
     box.replaceChildren(
-      el('p', { class: 'muted' }, 'Tarik BLAST XML ke panel ini atau gunakan tombol Unggah XML.'),
+      el('p', { class: 'muted' }, copy('Tarik BLAST XML ke panel ini atau gunakan tombol Unggah XML.')),
     );
     return;
   }
@@ -590,8 +865,7 @@ function renderBlast(reset = false) {
     .sort((a, b) =>
       sort === 'evalue' ? a.evalue - b.evalue || b.bit_score - a.bit_score : b[sort] - a[sort],
     );
-  $('blast-meta').textContent =
-    `${blast.version || blast.program} · ${blast.sample ? 'Contoh terhadap lima sekuens TP53' : blast.filename} · ${hits.length} dari ${query.hits.length} hit`;
+  setCopy($('blast-meta'), copy('{0} · {1} · {2} dari {3} hit', blast.version || blast.program, blast.sample ? copy('Contoh terhadap lima sekuens TP53') : blast.filename, hits.length, query.hits.length));
   const rows = hits
     .slice(0, 250)
     .map((hit) => [
@@ -616,13 +890,13 @@ function renderBlast(reset = false) {
     ? el(
         'div',
         { class: 'table-wrap bounded' },
-        table(['Aksesi', 'Organisme', 'Identitas HSP', 'Cakupan', 'E-value', 'Bit score', 'Gap'], rows),
+        table([copy('Aksesi'), copy('Organisme'), copy('Identitas HSP'), copy('Cakupan'), 'E-value', 'Bit score', 'Gap'], rows),
       )
-    : el('p', { class: 'muted' }, 'Tidak ada hit yang cocok.');
-  const drill = el('label', { class: 'field', style: 'margin-top:9px;max-width:360px' }, 'Detail HSP');
+    : el('p', { class: 'muted' }, copy('Tidak ada hit yang cocok.'));
+  const drill = el('label', { class: 'field', style: 'margin-top:9px;max-width:360px' }, copy('Detail HSP'));
   const select = el(
     'select',
-    { 'aria-label': 'Pilih hit untuk detail HSP' },
+    { 'aria-label': copy('Pilih hit untuk detail HSP') },
     ...hits.slice(0, 250).map((hit, i) => el('option', { value: i }, `${hit.accession} · ${hit.organism}`)),
   );
   const detail = el('div');
@@ -634,7 +908,7 @@ function renderBlast(reset = false) {
   box.replaceChildren(
     results,
     ...(hits.length > 250
-      ? [el('p', { class: 'muted' }, '250 hit ditampilkan. Gunakan pencarian untuk mempersempit hasil.')]
+      ? [el('p', { class: 'muted' }, copy('250 hit ditampilkan. Gunakan pencarian untuk mempersempit hasil.'))]
       : []),
     ...(hits.length ? [drill, detail] : []),
   );
@@ -643,16 +917,16 @@ function renderBlast(reset = false) {
 async function uploadBlast(file) {
   if (!file || !state.analysis) return;
   const id = state.analysis.analysis.id;
-  message('blast-message', 'Membaca BLAST XML…');
+  message('blast-message', copy('Membaca BLAST XML…'));
   try {
     const blast = await api(`/analyses/${id}/blast`, { method: 'POST', body: uploadBody(file) });
     if (state.analysis?.analysis.id !== id) return;
     state.analysis.blast = blast;
-    message('blast-message', `${file.name} tersimpan dalam analisis.`);
+    message('blast-message', copy('{0} tersimpan dalam analisis.', file.name));
     renderBlast(true);
     openTab('blast');
   } catch (error) {
-    message('blast-message', error.message, true);
+    message('blast-message', serverCopy(error.message), true);
   }
 }
 
@@ -677,7 +951,7 @@ function renderSummaryPairs(result) {
     });
   });
   pairs.sort((left, right) => (right.identity ?? 0) - (left.identity ?? 0));
-  const label = (index) => result.sequences[index]?.label ?? `Sekuens ${index + 1}`;
+  const label = (index) => result.sequences[index] ? sequenceLabel(result.sequences[index]) : copy('Sekuens {0}', index + 1);
   const top = pairs[0];
   if (!top) {
     $('summary-pairs').replaceChildren();
@@ -686,17 +960,17 @@ function renderSummaryPairs(result) {
   const openBtn = el(
     'button',
     { type: 'button', class: 'btn-link', style: 'justify-self:start;background:none;border:0;padding:4px 0;color:var(--accent);font:600 .86rem/1.2 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px' },
-    'Buka alignment →',
+    copy('Buka alignment →'),
   );
   openBtn.addEventListener('click', () => openTab('alignment'));
   $('summary-pairs').replaceChildren(
     el(
       'div',
       { class: 'pair-summary' },
-      el('div', { class: 'pair-head' }, el('span', {}, `${label(top.a)} ↔ ${label(top.b)}`)),
+      el('div', { class: 'pair-head' }, el('span', {}, copy('{0} ↔ {1}', label(top.a), label(top.b)))),
       el('b', { style: 'font-size:1.35rem;color:var(--accent);line-height:1.1' }, percent(top.identity)),
       el('div', { class: 'pair-track', style: 'height:7px' }, el('i', { class: 'pair-fill', style: `width:${(top.identity ?? 0) * 100}%` })),
-      el('small', {}, `Identitas sepanjang pasangan ${percent(top.alignment)}`),
+      el('small', {}, copy('Identitas sepanjang pasangan {0}', percent(top.alignment))),
     ),
     openBtn,
   );
@@ -704,9 +978,9 @@ function renderSummaryPairs(result) {
 
 function renderSummaryDonut(result) {
   const groups = [
-    { key: 'identik', label: 'Identik', color: '#55b88b', count: 0 },
-    { key: 'variabel', label: 'Bervariasi', color: '#9fb6c9', count: 0 },
-    { key: 'gap', label: 'Gap dominan', color: '#e9b32f', count: 0 },
+    { key: 'identik', label: copy('Identik'), color: '#55b88b', count: 0 },
+    { key: 'variabel', label: copy('Bervariasi'), color: '#9fb6c9', count: 0 },
+    { key: 'gap', label: copy('Gap dominan'), color: '#e9b32f', count: 0 },
   ];
   for (const column of result.columns) {
     if (column.col_class === 'identical' || column.col_class === 'identical_except_gap') groups[0].count++;
@@ -723,7 +997,7 @@ function renderSummaryDonut(result) {
   const donut = $('summary-donut');
   donut.style.background = `conic-gradient(${stops.join(',')})`;
   donut.replaceChildren(
-    el('b', {}, el('strong', {}, String(result.columns.length)), 'kolom'),
+    el('b', {}, el('strong', {}, String(result.columns.length)), copy('kolom')),
   );
   $('summary-legend').replaceChildren(
     ...groups.map((group) =>
@@ -753,12 +1027,12 @@ function renderSummaryWindows(threshold = 0.8) {
   if (start != null) runs.push([start, columns.length]);
   const target = $('summary-windows');
   if (!runs.length) {
-    target.replaceChildren(el('p', { class: 'muted' }, 'Tidak ada wilayah yang melampaui ambang ini.'));
+    target.replaceChildren(el('p', { class: 'muted' }, copy('Tidak ada wilayah yang melampaui ambang ini.')));
     return;
   }
   target.replaceChildren(
     ...runs.slice(0, 8).map(([from, to]) => {
-      const chip = el('button', { type: 'button', class: 'chip neutral' }, `Kolom ${from}–${to}`);
+      const chip = el('button', { type: 'button', class: 'chip neutral' }, copy('Kolom {0}–{1}', from, to));
       chip.addEventListener('click', () => {
         selectRange([from, to]);
         focusColumn(from, 'summary');
@@ -767,7 +1041,7 @@ function renderSummaryWindows(threshold = 0.8) {
       return chip;
     }),
     ...(runs.length > 8
-      ? [el('span', { class: 'muted' }, `+${runs.length - 8} wilayah lain`)]
+      ? [el('span', { class: 'muted' }, copy('+{0} wilayah lain', runs.length - 8))]
       : []),
   );
 }
@@ -775,16 +1049,16 @@ function renderSummaryWindows(threshold = 0.8) {
 function renderSummaryMatrix(result) {
   $('summary-matrix').replaceChildren(
     table(
-      ['Sekuens', ...result.sequences.map((sequence) => sequence.label)],
+      [copy('Sekuens'), ...result.sequences.map(sequenceLabel)],
       result.identity_matrix.map((values, row) => [
-        result.sequences[row].label,
+        sequenceLabel(result.sequences[row]),
         ...values.map((pair) =>
           el(
             'span',
             {
               class: `heat${pair.identity > 0.94 ? ' dark-text' : ''}`,
               style: `--strength:${100 - pair.identity * 74}%`,
-              title: `Identitas seluruh kolom pasangan ${percent(pair.identity_alignment)} · Kemiripan ${percent(pair.similarity)}`,
+              title: copy('Identitas seluruh kolom pasangan {0} · Kemiripan {1}', percent(pair.identity_alignment), percent(pair.similarity)),
             },
             percent(pair.identity),
           ),
@@ -801,17 +1075,18 @@ function renderSummary() {
   const { summary, columns } = result;
   const identicalShare = summary.aln_length ? summary.fully_identical_columns / summary.aln_length : 0;
   $('summary-metrics').replaceChildren(
-    metricCard('Sekuens', String(summary.n_seq), methodNames[summary.method] || 'Alignment lokal', 'layers'),
-    metricCard('Panjang alignment', `${summary.aln_length} kolom`, `${countFormat.format(summary.n_seq * summary.aln_length)} sel`, 'grid'),
-    metricCard('Kolom identik', percent(identicalShare), `${summary.fully_identical_columns} kolom penuh`, 'chart'),
-    metricCard('Identitas DBD', percent(summary.mean_identity_dbd), 'Domain pengikat DNA', 'activity'),
+    metricCard(copy('Sekuens'), String(summary.n_seq), methodNames[summary.method] || copy('Alignment lokal'), 'layers'),
+    metricCard(copy('Panjang alignment'), copy('{0} kolom', summary.aln_length), copy('{0} sel', displayCount(summary.n_seq * summary.aln_length)), 'grid'),
+    metricCard(copy('Kolom identik'), percent(identicalShare), copy('{0} kolom penuh', summary.fully_identical_columns), 'chart'),
+    metricCard(copy('Identitas DBD'), percent(summary.mean_identity_dbd), copy('Domain pengikat DNA'), 'activity'),
   );
+  refreshIcons($('summary-metrics'));
   renderSummaryPairs(result);
   renderSummaryDonut(result);
   renderSummaryWindows(Number(document.querySelector('[data-summary-threshold][aria-pressed="true"]')?.dataset.summaryThreshold || 0.8));
   renderSummaryMatrix(result);
   $('summary-insights').replaceChildren(
-    ...result.insights.map((text) => el('p', { class: 'muted' }, text)),
+    ...result.insights.map((text) => el('p', { class: 'muted' }, serverCopy(text))),
   );
 }
 
@@ -820,15 +1095,13 @@ function renderSummary() {
 function renderReportFacts() {
   const result = state.analysis;
   if (!result) return;
-  const created = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(result.analysis.created_at),
-  );
+  const created = displayDate(result.analysis.created_at);
   $('report-facts').replaceChildren(
-    el('div', {}, el('span', {}, 'Metode'), el('b', {}, methodNames[result.summary.method] || result.summary.method)),
-    el('div', {}, el('span', {}, 'Sekuens'), el('b', {}, String(result.summary.n_seq))),
-    el('div', {}, el('span', {}, 'Kolom alignment'), el('b', {}, String(result.summary.aln_length))),
-    el('div', {}, el('span', {}, 'Dibuat'), el('b', {}, created)),
-    el('div', {}, el('span', {}, 'BLAST'), el('b', {}, result.blast ? `${result.blast.queries.length} query` : 'Belum diunggah')),
+    el('div', {}, el('span', {}, copy('Metode')), el('b', {}, methodNames[result.summary.method] || result.summary.method)),
+    el('div', {}, el('span', {}, copy('Sekuens')), el('b', {}, String(result.summary.n_seq))),
+    el('div', {}, el('span', {}, copy('Kolom alignment')), el('b', {}, String(result.summary.aln_length))),
+    el('div', {}, el('span', {}, copy('Dibuat')), el('b', {}, created)),
+    el('div', {}, el('span', {}, 'BLAST'), el('b', {}, result.blast ? copy('{0} query', result.blast.queries.length) : copy('Belum diunggah'))),
   );
 }
 
@@ -857,7 +1130,7 @@ function renderTripletOptions() {
           'aria-pressed': selected,
           disabled: !selected && state.selected.length >= 3 ? '' : null,
         },
-        seq.label,
+        sequenceLabel(seq),
       );
       chip.addEventListener('click', () => {
         state.selected = selected
@@ -880,18 +1153,18 @@ function renderTripletRanks() {
     el(
       'p',
       { class: 'muted subcopy' },
-      `${countFormat.format(ranks.length)} kombinasi · Skor = rerata identitas pasangan dan fraksi kolom identik bertiga.`,
+      copy('{0} kombinasi · Skor = rerata identitas pasangan dan fraksi kolom identik bertiga.', displayCount(ranks.length)),
     ),
     el(
       'div',
       { class: 'table-wrap bounded' },
       table(
-        ['Peringkat', 'Spesies / sekuens', 'Identik bertiga', 'Identitas pasangan', 'Skor'],
+        [copy('Peringkat'), copy('Spesies / sekuens'), copy('Identik bertiga'), copy('Identitas pasangan'), copy('Skor')],
         ranks.map((item, index) => {
           const use = el(
             'button',
             { type: 'button', class: 'text-button ranking-button' },
-            item.indices.map((i) => sequences[i].label).join(' · '),
+            joinCopy(item.indices.map((i) => sequenceLabel(sequences[i])), ' · '),
           );
           use.addEventListener('click', () => {
             state.selected = [...item.indices];
@@ -920,19 +1193,19 @@ function tripletFocus(globalCol, label = String(globalCol)) {
 
 function displayTrio(trio) {
   const sequences = state.analysis.sequences;
-  const labels = trio.indices.map((i) => sequences[i].label);
+  const labels = trio.indices.map((i) => sequenceLabel(sequences[i]));
   const closest = trio.closest.map(
-    (pair) => `${pair.indices.map((i) => sequences[i].label).join('–')} (${percent(pair.identity)})`,
+    (pair) => copy('{0} ({1})', joinCopy(pair.indices.map((i) => sequenceLabel(sequences[i])), '–'), percent(pair.identity)),
   );
   const map = el('div', {
     class: 'trio-map',
-    'aria-label': 'Peta kesamaan triplet. Pilih segmen untuk melompat ke MSA.',
+    'aria-label': copy('Peta kesamaan triplet. Pilih segmen untuk melompat ke MSA.'),
   });
   for (let i = 0; i < trio.categories.length; ) {
     const category = trio.categories[i];
     let end = i + 1;
     while (trio.categories[end] === category) end++;
-    const label = `${categoryNames[category]} · Kolom triplet ${i + 1}–${end}`;
+    const label = copy('{0} · Kolom triplet {1}–{2}', categoryNames[category], i + 1, end);
     const global = trio.columns.slice(i, end).find((value) => value != null);
     const part = el('button', {
       type: 'button',
@@ -953,7 +1226,7 @@ function displayTrio(trio) {
     ),
   );
   const pairs = trio.pairs.map((pair) => [
-    pair.indices.map((i) => sequences[i].label).join('–'),
+    joinCopy(pair.indices.map((i) => sequenceLabel(sequences[i])), '–'),
     percent(pair.identity),
     percent(pair.identity_alignment),
     percent(pair.similarity),
@@ -988,10 +1261,10 @@ function displayTrio(trio) {
     el(
       'details',
       { class: 'disclosure trio-details' },
-      el('summary', {}, `${title} (${rows.length})`),
+      el('summary', {}, copy('{0} ({1})', title, rows.length)),
       rows.length
         ? el('div', { class: 'table-wrap' }, table(headers, rows))
-        : el('p', { class: 'muted' }, 'Tidak ada posisi untuk kategori ini.'),
+        : el('p', { class: 'muted' }, copy('Tidak ada posisi untuk kategori ini.')),
     );
   $('triplet-body').replaceChildren(
     el(
@@ -1000,17 +1273,17 @@ function displayTrio(trio) {
       el(
         'strong',
         {},
-        `${trio.identical_all} / ${trio.length} kolom identik (${percent(trio.identical_fraction)})`,
+        copy('{0} / {1} kolom identik ({2})', trio.identical_all, trio.length, percent(trio.identical_fraction)),
       ),
       el(
         'div',
         {},
-        `Pasangan terdekat: ${closest.join(', ')} · Identitas rata-rata terendah: ${trio.outliers.map((i) => sequences[i].label).join(', ')}.`,
+        copy('Pasangan terdekat: {0} · Identitas rata-rata terendah: {1}.', joinCopy(closest, ', '), joinCopy(trio.outliers.map((i) => sequenceLabel(sequences[i])), ', ')),
       ),
       el(
         'div',
         {},
-        `${trio.shared_gaps.length} kolom gap bersama · ${trio.realigned ? 'Alignment khusus triplet' : 'Subset alignment global'}`,
+        copy('{0} kolom gap bersama · {1}', trio.shared_gaps.length, trio.realigned ? copy('Alignment khusus triplet') : copy('Subset alignment global')),
       ),
     ),
     map,
@@ -1020,18 +1293,18 @@ function displayTrio(trio) {
       { class: 'table-wrap space-top' },
       table(
         [
-          'Pasangan',
-          'Identitas non-gap',
-          'Identitas sepanjang pasangan',
-          'Kemiripan BLOSUM62',
-          'Identik khusus pasangan',
+          copy('Pasangan'),
+          copy('Identitas non-gap'),
+          copy('Identitas sepanjang pasangan'),
+          copy('Kemiripan BLOSUM62'),
+          copy('Identik khusus pasangan'),
         ],
         pairs,
       ),
     ),
-    details('Rentang identik bertiga', ['Kolom triplet', ...labels], ranges),
-    details('Segmen gap', ['Sekuens', 'Kolom triplet', 'Panjang', 'Setelah residu', 'Letak'], gapRows),
-    details('Posisi berbeda', ['Kolom MSA global', ...labels, 'Status', 'Wilayah'], differences),
+    details(copy('Rentang identik bertiga'), [copy('Kolom triplet'), ...labels], ranges),
+    details(copy('Segmen gap'), [copy('Sekuens'), copy('Kolom triplet'), copy('Panjang'), copy('Setelah residu'), copy('Letak')], gapRows),
+    details(copy('Posisi berbeda'), [copy('Kolom MSA global'), ...labels, 'Status', copy('Wilayah')], differences),
   );
 }
 
@@ -1041,10 +1314,10 @@ async function loadTriplet() {
   state.trio = null;
   $('triplet-body').replaceChildren();
   if (state.selected.length !== 3) {
-    message('triplet-message', `${state.selected.length} dari 3 sekuens dipilih.`);
+    message('triplet-message', copy('{0} dari 3 sekuens dipilih.', state.selected.length));
     return;
   }
-  message('triplet-message', 'Menghitung perbandingan…');
+  message('triplet-message', copy('Menghitung perbandingan…'));
   try {
     const trio = await api(`/analyses/${analysis.analysis.id}/triplet`, {
       method: 'POST',
@@ -1058,7 +1331,7 @@ async function loadTriplet() {
     message('triplet-message');
     displayTrio(trio);
   } catch (error) {
-    if (token === tripletVersion) message('triplet-message', error.message, true);
+    if (token === tripletVersion) message('triplet-message', serverCopy(error.message), true);
   }
 }
 
@@ -1077,7 +1350,6 @@ async function openAnalysis(id) {
   $('triplet-realign').checked = false;
   $('metric').value = result.analysis.params.conservation_metric;
   document.body.classList.add('ready');
-  localStorage.setItem('tp53-last-analysis', String(id));
   $('blast-upload').disabled = false;
   message('blast-message');
   message('report-message');
@@ -1092,14 +1364,13 @@ async function openAnalysis(id) {
   renderSummary();
   renderReportFacts();
   applyAnalysisState();
-  $('insights').replaceChildren(...result.insights.map((text) => el('p', {}, text)));
+  $('insights').replaceChildren(...result.insights.map((text) => el('p', {}, serverCopy(text))));
   $('analysis-warnings').replaceChildren(
     ...(result.warnings.length
-      ? [el('ul', { class: 'warning-list' }, ...result.warnings.map((text) => el('li', {}, text)))]
+      ? [el('ul', { class: 'warning-list' }, ...result.warnings.map((text) => el('li', {}, serverCopy(text))))]
       : []),
   );
-  $('report-meta').textContent = `${result.analysis.name} · Analisis #${id}`;
-  latestId = id;
+  setCopy($('report-meta'), copy('{0} · Analisis #{1}', copy(result.analysis.name), id));
 }
 
 function resetAnalysis() {
@@ -1107,8 +1378,6 @@ function resetAnalysis() {
   tripletVersion++;
   state.analysis = null;
   state.selected = [];
-  latestId = null;
-  localStorage.removeItem('tp53-last-analysis');
   document.body.classList.remove('ready');
   $('blast-upload').disabled = true;
   $('triplet-body').replaceChildren();
@@ -1119,116 +1388,6 @@ function resetAnalysis() {
   $('summary-insights').replaceChildren();
   renderDataset();
   applyAnalysisState();
-}
-
-/* ============================== HISTORY ============================== */
-
-function historyMeta(row) {
-  const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(row.created_at),
-  );
-  return `${date} · ${row.summary ? `${row.summary.n_seq} sekuens · ${row.summary.aln_length} kolom` : row.error?.message || row.status}`;
-}
-
-async function goToAnalysis(id) {
-  await openAnalysis(id);
-  openSection('summary');
-}
-
-function historyActions(row) {
-  const controls = el('div', { class: 'controls' });
-  if (row.status === 'done') {
-    const copy = el('button', { type: 'button', class: 'btn sm' }, 'Duplikat');
-    copy.addEventListener('click', async () => {
-      try {
-        const next = await api(`/analyses/${row.id}/duplicate`, { method: 'POST' });
-        await goToAnalysis(next.id);
-        await renderHistory();
-      } catch (error) {
-        message('history-message', error.message, true);
-      }
-    });
-    controls.append(copy);
-  }
-  const remove = el('button', { type: 'button', class: 'btn sm danger' }, 'Hapus');
-  remove.addEventListener('click', async () => {
-    if (!window.confirm(`Hapus analisis “${row.name}”?`)) return;
-    try {
-      await api(`/analyses/${row.id}`, { method: 'DELETE' });
-      if (state.analysis?.analysis.id === row.id) resetAnalysis();
-      await renderHistory();
-    } catch (error) {
-      message('history-message', error.message, true);
-    }
-  });
-  controls.append(remove);
-  return controls;
-}
-
-function historyRow(row, compact = false) {
-  const open = el(
-    'button',
-    {
-      type: 'button',
-      class: 'list-row',
-      disabled: row.status !== 'done' ? '' : null,
-      title: row.status === 'done' ? 'Buka analisis' : 'Analisis belum selesai',
-    },
-    el('span', { class: 'l-ico' }, icon('history')),
-    el(
-      'span',
-      {},
-      el('strong', {}, row.name),
-      el('small', {}, historyMeta(row)),
-    ),
-    icon('chevron-right'),
-  );
-  if (row.status === 'done')
-    open.addEventListener('click', async () => {
-      try {
-        await goToAnalysis(row.id);
-      } catch (error) {
-        message('history-message', error.message, true);
-      }
-    });
-  const li = el('li', { class: 'history-row' });
-  li.append(open);
-  if (!compact) li.append(historyActions(row));
-  return li;
-}
-
-async function renderHistory() {
-  const list = $('history-list');
-  if (!list) return;
-  list.replaceChildren(el('li', { class: 'history-empty' }, 'Memuat riwayat…'));
-  try {
-    const rows = await api('/analyses');
-    list.replaceChildren(
-      ...(rows.length
-        ? rows.map((row) => historyRow(row))
-        : [el('li', { class: 'history-empty' }, 'Belum ada analisis tersimpan.')]),
-    );
-    $('clear-workspace').disabled = false;
-    const dataHistory = $('data-history');
-    if (dataHistory) {
-      dataHistory.replaceChildren(
-        ...(rows.length
-          ? rows.slice(0, 3).map((row) => historyRow(row, true))
-          : [el('p', { class: 'history-empty' }, 'Belum ada analisis tersimpan.')]),
-      );
-    }
-    const done = rows.filter((row) => row.status === 'done');
-    const recent = $('start-recent');
-    if (recent) {
-      recent.hidden = !done.length;
-      if (done.length) {
-        latestId = latestId ?? done[0].id;
-        $('start-recent-meta').textContent = `${done[0].name} · ${historyMeta(done[0])}`;
-      }
-    }
-  } catch (error) {
-    list.replaceChildren(el('li', { class: 'history-empty' }, error.message));
-  }
 }
 
 /* ============================== UTIL ============================== */
@@ -1252,43 +1411,35 @@ function setupFileDrop(id, inputId, handler) {
 }
 
 function setupWorkspaceControls() {
-  $('mode-preset').addEventListener('click', () => setInputMode('preset'));
-  $('mode-upload').addEventListener('click', () => setInputMode('upload'));
-  $('fasta-drop').addEventListener('click', () => $('fasta-file').click());
+  setupFileDrop('fasta-drop', 'fasta-file', uploadFasta);
+  $('fasta-drop').addEventListener('click', () => {
+    if (!busy) $('fasta-file').click();
+  });
   $('fasta-drop').addEventListener('keydown', (event) => {
-    if (['Enter', ' '].includes(event.key)) {
+    if (!busy && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
       $('fasta-file').click();
     }
   });
-  setupFileDrop('fasta-drop', 'fasta-file', uploadFasta);
+  $('fasta-text-submit').addEventListener('click', () => {
+    const text = $('fasta-text').value.trim();
+    if (!text) {
+      message('data-upload-message', copy('Tempel teks FASTA terlebih dahulu.'), true);
+      return;
+    }
+    uploadFasta(new File([text], 'sekuens-tempel.fasta', { type: 'text/plain' }), false, true);
+  });
   setupFileDrop('blast-drop', 'blast-file', uploadBlast);
   $('msa-upload').addEventListener('click', () => $('msa-file').click());
   $('msa-file').addEventListener('change', (event) => {
     uploadFasta(event.target.files[0], true);
     event.target.value = '';
   });
-  $('upload-mode').addEventListener('change', syncRunButton);
-  $('run-analysis').addEventListener('click', () =>
-    run(inputMode === 'preset' ? 'preset' : $('upload-mode').value),
-  );
+  $('run-analysis').addEventListener('click', run);
   $('blast-upload').addEventListener('click', () => $('blast-file').click());
   for (const id of ['blast-query', 'blast-sort', 'blast-filter'])
     $(id).addEventListener('input', () => renderBlast());
   $('triplet-realign').addEventListener('change', loadTriplet);
-  $('clear-workspace').addEventListener('click', async () => {
-    if (!window.confirm('Hapus semua unggahan dan analisis di workspace ini?')) return;
-    try {
-      await api('/workspace', { method: 'DELETE' });
-      uploads = [];
-      renderUploads();
-      resetAnalysis();
-      await renderHistory();
-      openPage('start');
-    } catch (error) {
-      message('history-message', error.message, true);
-    }
-  });
   for (const button of document.querySelectorAll('[data-export]'))
     button.addEventListener('click', async () => {
       if (!state.analysis) return;
@@ -1297,10 +1448,10 @@ function setupWorkspaceControls() {
       try {
         saveBlob(
           await api(`/analyses/${id}/export?format=${format}`, { response: 'blob' }),
-          `tp53-analisis-${id}.${format}`,
+          (currentLanguage === 'en' ? 'tp53-analysis-' : 'tp53-analisis-') + id + '.' + format,
         );
       } catch (error) {
-        message('report-message', error.message, true);
+        message('report-message', serverCopy(error.message), true);
       }
     });
   $('report-pdf').addEventListener('click', async () => {
@@ -1308,7 +1459,7 @@ function setupWorkspaceControls() {
     const { id } = state.analysis.analysis;
     const button = $('report-pdf');
     button.disabled = true;
-    message('report-message', 'Menyusun PDF…');
+    message('report-message', copy('Menyusun PDF…'));
     try {
       const payload = { realign: Boolean(state.trio?.realigned) };
       if (state.trio)
@@ -1316,11 +1467,11 @@ function setupWorkspaceControls() {
       if ($('include-snapshot').checked) payload.snapshot = await structureSnapshot();
       saveBlob(
         await api(`/analyses/${id}/report`, { method: 'POST', body: payload, response: 'blob' }),
-        `tp53-analisis-${id}.pdf`,
+        (currentLanguage === 'en' ? 'tp53-analysis-' : 'tp53-analisis-') + id + '.pdf',
       );
-      message('report-message', 'Laporan PDF siap.');
+      message('report-message', copy('Laporan PDF siap.'));
     } catch (error) {
-      message('report-message', error.message, true);
+      message('report-message', serverCopy(error.message), true);
     } finally {
       button.disabled = false;
     }
@@ -1328,6 +1479,8 @@ function setupWorkspaceControls() {
 }
 
 async function boot() {
+  refreshIcons();
+  setupLanguageControls();
   renderOrbit();
   setupLanding();
   setupRail();
@@ -1340,22 +1493,14 @@ async function boot() {
   setBusy(false);
   try {
     [presets, uploads] = await Promise.all([api('/datasets/preset'), api('/datasets/uploads')]);
-    selectedPresetIds = new Set(presets.map((sequence) => sequence.id));
-    renderPresetSequences();
+    selectedSequenceIds = new Set(presets.map((sequence) => sequence.id));
+    renderSequenceOptions();
     renderDataset();
     renderUploads();
   } catch (error) {
-    toast(error.message, true);
+    toast(serverCopy(error.message), true);
   }
-  await renderHistory();
-  const lastId = localStorage.getItem('tp53-last-analysis');
-  if (lastId) {
-    try {
-      await openAnalysis(Number(lastId));
-    } catch {
-      localStorage.removeItem('tp53-last-analysis');
-    }
-  }
+  renderProjects();
 }
 
-boot().catch((error) => toast(error.message, true));
+boot().catch((error) => toast(serverCopy(error.message), true));

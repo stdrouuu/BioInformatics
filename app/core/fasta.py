@@ -57,10 +57,16 @@ def read_fasta(raw, molecule="auto"):
             raise AnalysisError("INVALID_FASTA", f"Sekuens {record.id} memiliki karakter di luar alfabet DNA.")
         parts = record.description.split("|")
         organism = re.search(r"\bOS=(.+?)(?=\s[A-Z]{2}=|$)", record.description)
+        bracket_organism = re.search(r"\[([^\]]+)\]", record.description)
         accession = parts[1] if parts[0] in {"sp", "tr"} and len(parts) > 2 else parts[0].split()[0]
-        species = (
-            organism.group(1) if organism else (parts[1] if len(parts) > 2 and parts[0] not in {"sp", "tr"} else None)
-        )
+        if organism:
+            species = organism.group(1)
+        elif bracket_organism:
+            species = bracket_organism.group(1)
+        elif len(parts) > 2 and parts[0] not in {"sp", "tr"}:
+            species = parts[1]
+        else:
+            species = None
         records.append(
             {
                 "label": accession,

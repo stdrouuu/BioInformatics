@@ -10,80 +10,12 @@
     <link rel="stylesheet" href="/static/css/app.css" />
     <script defer src="/static/vendor/3Dmol-min.js"></script>
     <script defer src="/static/vendor/plotly.min.js"></script>
+    <script async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
     <script type="module" src="/static/js/main.js"></script>
   </head>
   <body>
     <a class="skip" href="#landing-content">Lewati ke konten</a>
-    <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-      <symbol id="i-dna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M6 2c0 10 12 10 12 20M18 2c0 10-12 10-12 20M7 5h10M9 9h6m-6 6h6m-8 4h10" />
-      </symbol>
-      <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" />
-      </symbol>
-      <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16" /></symbol>
-      <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18" /></symbol>
-      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7" /></symbol>
-      <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path fill="currentColor" stroke="none" d="M7 4.7a1 1 0 0 1 1.5-.9l12 7.3a1 1 0 0 1 0 1.8l-12 7.3a1 1 0 0 1-1.5-.9Z" />
-      </symbol>
-      <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-5-5 5 5-5 5" /></symbol>
-      <symbol id="i-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m5-5-5 5 5 5" /></symbol>
-      <symbol id="i-arrow-up-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8" /></symbol>
-      <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></symbol>
-      <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
-      </symbol>
-      <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 4v12m-4-4 4 4 4-4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
-      </symbol>
-      <symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 4v13m-5-5 5 5 5-5M4 20h16" />
-      </symbol>
-      <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6ZM14 3v5h4M9 13h6m-6 4h6" /></symbol>
-      <symbol id="i-file-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6ZM14 3v5h4M9 13h6m-6 4h6m-6-8h2" /></symbol>
-      <symbol id="i-file-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6ZM14 3v5h4M12 11v6m-3-3 3 3 3-3" /></symbol>
-      <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-7 5 14 2.5-7h4" /></symbol>
-      <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M7 15l4-6 4 3 5-7" /></symbol>
-      <symbol id="i-chart-column" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m5 10V4m5 16v-7m5 7V8" /></symbol>
-      <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 10h16M4 15h16M10 4v16m5-16v16" />
-      </symbol>
-      <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /></symbol>
-      <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9" /></symbol>
-      <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" /></symbol>
-      <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3V6Z" /></symbol>
-      <symbol id="i-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7" />
-      </symbol>
-      <symbol id="i-panel-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" />
-      </symbol>
-      <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></symbol>
-      <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5" /></symbol>
-      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" /></symbol>
-      <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4-1 11-11-3-3L5 16l-1 4ZM14 5l3 3" /></symbol>
-      <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></symbol>
-      <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1v1m0 3h.01" />
-      </symbol>
-      <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></symbol>
-      <symbol id="i-drive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h16M6 6h12l2 8v4H4v-4l2-8ZM7 17h.01M11 17h.01" /></symbol>
-      <symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2A1.5 1.5 0 0 0 19 19l-5-10V3M7.5 15h9" /></symbol>
-      <symbol id="i-microscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h13M9 20a5 5 0 0 0 8-4M12 4l5 5M9 7l4-4 3 3-4 4-3-3ZM15 14l3-3" /></symbol>
-      <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z" /></symbol>
-      <symbol id="i-table" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 4v16" /></symbol>
-      <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6l8-3Z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></symbol>
-      <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4V4Zm16 0h-4a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H20V4Z" /></symbol>
-      <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" /></symbol>
-      <symbol id="i-loader" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9" /></symbol>
-      <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" /></symbol>
-      <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z" />
-      </symbol>
-    </svg>
-
-    <!-- ============================== LANDING ============================== -->
+<!-- ============================== LANDING ============================== -->
     <div class="landing" id="landing-view">
       <a class="landing-skip" href="#landing-content">Langsung ke konten</a>
       <header class="ltop">
@@ -107,10 +39,17 @@
             <a href="#fitur">Fitur</a><a href="#cara">Cara kerja</a><a href="#metode">Metode &amp; data</a><a href="#faq">FAQ</a>
           </nav>
           <div class="ltop-actions">
+            <div class="lang-switch" id="landing-language">
+              <button class="lang-trigger" id="landing-lang-trigger" type="button" aria-label="Pilih bahasa" aria-expanded="false" aria-haspopup="true"><i data-lucide="globe" aria-hidden="true"></i></button>
+              <div class="lang-menu" id="landing-lang-menu" hidden>
+                <button class="lang-option" type="button" data-language="id">Indonesia</button>
+                <button class="lang-option" type="button" data-language="en">English</button>
+              </div>
+            </div>
             <button class="btn primary" id="landing-enter">Buka Ruang Kerja</button>
           </div>
           <button class="icon-btn menu-btn" id="landing-menu-btn" aria-label="Buka menu" aria-controls="landing-menu" aria-expanded="false">
-            <svg><use href="#i-menu" /></svg>
+            <i data-lucide="menu" aria-hidden="true"></i>
           </button>
           <div id="landing-menu" class="lmenu" inert>
             <nav aria-label="Menu seluler">
@@ -132,14 +71,14 @@
               </p>
               <div class="hero-cta">
                 <button class="btn primary demo-button" id="landing-demo">
-                  <svg><use href="#i-play" /></svg> Coba studi TP53
+                  <i data-lucide="play" aria-hidden="true"></i> Coba studi TP53
                 </button>
-                <a class="btn hero-secondary" href="#cara">Pelajari caranya <svg><use href="#i-arrow-right" /></svg></a>
+                <a class="btn hero-secondary" href="#cara">Pelajari caranya <i data-lucide="arrow-right" aria-hidden="true"></i></a>
               </div>
               <div class="hero-note">
-                <span><svg><use href="#i-check" /></svg> Tanpa akun</span>
-                <span><svg><use href="#i-drive" /></svg> Data tersimpan di perangkat</span>
-                <span><svg><use href="#i-lock" /></svg> Tanpa pengiriman ke pihak ketiga</span>
+                <span><i data-lucide="check" aria-hidden="true"></i> Tanpa akun</span>
+                <span><i data-lucide="hard-drive" aria-hidden="true"></i> Data tersimpan di perangkat</span>
+                <span><i data-lucide="lock-keyhole" aria-hidden="true"></i> Tanpa pengiriman ke pihak ketiga</span>
               </div>
             </div>
           </div>
@@ -166,11 +105,11 @@
                 ditandai hijau, gap ditandai amber, dan setiap kolom dapat diperiksa pada kanvas alignment.
               </p>
               <ul>
-                <li><svg><use href="#i-check" /></svg>Koordinat residu asli dipertahankan</li>
-                <li><svg><use href="#i-check" /></svg>Cari dan lompat ke nomor kolom mana pun</li>
-                <li><svg><use href="#i-check" /></svg>Ekspor kanvas alignment sebagai PNG</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Koordinat residu asli dipertahankan</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Cari dan lompat ke nomor kolom mana pun</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Ekspor kanvas alignment sebagai PNG</li>
               </ul>
-              <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <svg><use href="#i-arrow-right" /></svg></button>
+              <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
             <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/alignment.png" alt="Kanvas alignment protein p53" loading="lazy" /></div>
           </article>
@@ -183,11 +122,11 @@
                 kolom membantu menemukan wilayah terjaga, sementara hasil blastp XML memperlihatkan homolog terdekat.
               </p>
               <ul>
-                <li><svg><use href="#i-check" /></svg>Matriks identitas dengan sorotan pasangan</li>
-                <li><svg><use href="#i-check" /></svg>Kurva konservasi interaktif per kolom</li>
-                <li><svg><use href="#i-check" /></svg>Unggah BLAST XML dari BLAST+ atau NCBI</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Matriks identitas dengan sorotan pasangan</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Kurva konservasi interaktif per kolom</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Unggah BLAST XML dari BLAST+ atau NCBI</li>
               </ul>
-              <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <svg><use href="#i-arrow-right" /></svg></button>
+              <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
             <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/identity.png" alt="Matriks identitas dan grafik konservasi" loading="lazy" /></div>
           </article>
@@ -200,11 +139,11 @@
                 alignment untuk menyorot residu yang terpetakan pada struktur.
               </p>
               <ul>
-                <li><svg><use href="#i-check" /></svg>Protein dan DNA dapat diputar dalam 3D</li>
-                <li><svg><use href="#i-check" /></svg>Pewarnaan konservasi, domain, dan pLDDT</li>
-                <li><svg><use href="#i-check" /></svg>Hotspot kanker ditampilkan sebagai penanda</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Protein dan DNA dapat diputar dalam 3D</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Pewarnaan konservasi, domain, dan pLDDT</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Hotspot kanker ditampilkan sebagai penanda</li>
               </ul>
-              <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <svg><use href="#i-arrow-right" /></svg></button>
+              <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
             <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/structure.png" alt="Penampil struktur 3D p53" loading="lazy" /></div>
           </article>
@@ -217,11 +156,11 @@
                 grafik, tabel, dan catatan temuan terkumpul menjadi laporan yang dapat diunduh.
               </p>
               <ul>
-                <li><svg><use href="#i-check" /></svg>Triplet Explorer dengan peringkat kombinasi</li>
-                <li><svg><use href="#i-check" /></svg>Ekspor PDF, CSV, aligned FASTA, dan JSON</li>
-                <li><svg><use href="#i-check" /></svg>Riwayat analisis tersimpan di SQLite lokal</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Triplet Explorer dengan peringkat kombinasi</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Ekspor PDF, CSV, aligned FASTA, dan JSON</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Hasil analisis dapat diekspor ke beberapa format</li>
               </ul>
-              <button type="button" class="feature-link" data-goto="report">Jelajahi di ruang kerja <svg><use href="#i-arrow-right" /></svg></button>
+              <button type="button" class="feature-link" data-goto="report">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
             <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/triplet.png" alt="Perbandingan triplet dan ringkasan laporan" loading="lazy" /></div>
           </article>
@@ -231,24 +170,24 @@
           <h2>Dari berkas FASTA hingga laporan</h2>
           <ol class="steps-grid" role="list">
             <li class="step">
-              <span class="step-ico"><svg><use href="#i-upload" /></svg></span>
+              <span class="step-ico"><i data-lucide="upload" aria-hidden="true"></i></span>
               <h3>Unggah data</h3>
               <p>Masukkan FASTA protein, DNA, aligned FASTA, atau hasil blastp XML. Berkas divalidasi sebelum disimpan.</p>
             </li>
             <li class="step">
-              <span class="step-ico"><svg><use href="#i-layers" /></svg></span>
+              <span class="step-ico"><i data-lucide="layers" aria-hidden="true"></i></span>
               <h3>Pilih mode</h3>
-              <p>Gunakan lima protein TP53, gabungkan dengan unggahan, atau analisis sekuens unggahan saja.</p>
+              <p>Gunakan lima protein TP53 atau tambahkan sekuens di halaman Data untuk dipilih dalam analisis.</p>
             </li>
             <li class="step">
-              <span class="step-ico"><svg><use href="#i-activity" /></svg></span>
+              <span class="step-ico"><i data-lucide="activity" aria-hidden="true"></i></span>
               <h3>Jalankan analisis</h3>
               <p>FAMSA, MAFFT, atau center-star menyusun alignment. Identitas, konservasi, gap, dan triplet dihitung transparan.</p>
             </li>
             <li class="step">
-              <span class="step-ico"><svg><use href="#i-file-down" /></svg></span>
+              <span class="step-ico"><i data-lucide="file-down" aria-hidden="true"></i></span>
               <h3>Ekspor temuan</h3>
-              <p>Unduh laporan PDF, CSV, aligned FASTA, atau JSON. Buka kembali hasil dari riwayat kapan saja.</p>
+              <p>Unduh laporan PDF, CSV, aligned FASTA, atau JSON setelah analisis selesai.</p>
             </li>
           </ol>
         </section>
@@ -268,44 +207,44 @@
           </div>
           <div class="stack" style="gap: 14px">
             <div class="spec-card">
-              <header><svg><use href="#i-shield" /></svg> Batas layanan</header>
+              <header><i data-lucide="shield-check" aria-hidden="true"></i> Batas layanan</header>
               <div class="spec-row">
-                <span class="s-ico"><svg><use href="#i-layers" /></svg></span>
+                <span class="s-ico"><i data-lucide="layers" aria-hidden="true"></i></span>
                 <span><b>3–20 sekuens</b><small>per analisis alignment</small></span>
               </div>
               <div class="spec-row">
-                <span class="s-ico"><svg><use href="#i-dna" /></svg></span>
+                <span class="s-ico"><i data-lucide="dna" aria-hidden="true"></i></span>
                 <span><b>Maks. 6.000 karakter</b><small>panjang tiap sekuens</small></span>
               </div>
               <div class="spec-row">
-                <span class="s-ico"><svg><use href="#i-grid" /></svg></span>
+                <span class="s-ico"><i data-lucide="grid-2x2" aria-hidden="true"></i></span>
                 <span><b>Maks. 40.000 sel</b><small>ukuran alignment</small></span>
               </div>
               <div class="spec-row">
-                <span class="s-ico"><svg><use href="#i-upload" /></svg></span>
+                <span class="s-ico"><i data-lucide="upload" aria-hidden="true"></i></span>
                 <span><b>Maks. 5 MiB</b><small>ukuran tiap berkas unggahan</small></span>
               </div>
               <div class="spec-row">
-                <span class="s-ico"><svg><use href="#i-drive" /></svg></span>
+                <span class="s-ico"><i data-lucide="hard-drive" aria-hidden="true"></i></span>
                 <span><b>SQLite lokal</b><small>workspace tersimpan per browser</small></span>
               </div>
             </div>
             <div class="spec-card">
-              <header><svg><use href="#i-book" /></svg> Sumber data demo</header>
+              <header><i data-lucide="book-open" aria-hidden="true"></i> Sumber data demo</header>
               <div class="spec-row">
-                <span class="s-ico"><svg><use href="#i-dna" /></svg></span>
+                <span class="s-ico"><i data-lucide="dna" aria-hidden="true"></i></span>
                 <span><b>UniProtKB &amp; RefSeq</b><small>Lima protein p53 dengan aksesi dan panjang residu</small></span>
               </div>
               <div class="spec-row">
-                <span class="s-ico"><svg><use href="#i-box" /></svg></span>
+                <span class="s-ico"><i data-lucide="package" aria-hidden="true"></i></span>
                 <span><b>RCSB PDB 1TUP &amp; AlphaFold</b><small>Struktur inti p53–DNA dan model prediksi penuh</small></span>
               </div>
               <div class="spec-row">
-                <span class="s-ico"><svg><use href="#i-activity" /></svg></span>
+                <span class="s-ico"><i data-lucide="activity" aria-hidden="true"></i></span>
                 <span><b>BLAST+ lokal</b><small>Database lima protein p53 untuk pencarian homolog</small></span>
               </div>
               <div class="spec-row">
-                <span class="s-ico"><svg><use href="#i-chart" /></svg></span>
+                <span class="s-ico"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i></span>
                 <span><b>NCI TP53 Database</b><small>Referensi hotspot mutasi kanker pada domain DBD</small></span>
               </div>
             </div>
@@ -316,24 +255,24 @@
           <h2>Pertanyaan umum</h2>
           <div class="faq-list">
             <details>
-              <summary>Apakah saya perlu membuat akun?<svg><use href="#i-plus" /></svg></summary>
+              <summary>Apakah saya perlu membuat akun?<i data-lucide="plus" aria-hidden="true"></i></summary>
               <p>Tidak. Seluruh alur utama terbuka tanpa akun: membuka studi demo, mengunggah data, menjalankan analisis, dan mengekspor hasil.</p>
             </details>
             <details>
-              <summary>Di mana data saya disimpan?<svg><use href="#i-plus" /></svg></summary>
+              <summary>Di mana data saya disimpan?<i data-lucide="plus" aria-hidden="true"></i></summary>
               <p>Data disimpan pada basis data SQLite lokal di komputer ini dan dikaitkan dengan workspace browser Anda. Tidak ada data yang dikirim ke layanan pihak ketiga.</p>
             </details>
             <details>
-              <summary>Format data apa yang diterima?<svg><use href="#i-plus" /></svg></summary>
+              <summary>Format data apa yang diterima?<i data-lucide="plus" aria-hidden="true"></i></summary>
               <p>FASTA protein, FASTA DNA (diterjemahkan dari ORF terpanjang), aligned FASTA, dan hasil blastp dalam format XML. Setiap berkas divalidasi sebelum disimpan, dengan maksimum 5 MiB per berkas.</p>
             </details>
             <details>
-              <summary>Bagaimana alignment dan konservasi dihitung?<svg><use href="#i-plus" /></svg></summary>
+              <summary>Bagaimana alignment dan konservasi dihitung?<i data-lucide="plus" aria-hidden="true"></i></summary>
               <p>Alignment baru memakai MAFFT bila tersedia, dengan center-star Biopython dan BLOSUM62 sebagai fallback. Konservasi adalah frekuensi residu konsensus; pilihan tanpa gap hanya membagi dengan residu teramati.</p>
             </details>
             <details>
-              <summary>Bisakah hasil dipindah ke komputer lain?<svg><use href="#i-plus" /></svg></summary>
-              <p>Hasil dapat diunduh sebagai CSV, aligned FASTA, JSON, atau PDF. Riwayat analisis juga dapat dibuka kembali selama workspace browser yang sama masih digunakan. API REST tersedia di halaman Swagger.</p>
+              <summary>Bisakah hasil dipindah ke komputer lain?<i data-lucide="plus" aria-hidden="true"></i></summary>
+              <p>Hasil analisis dapat diunduh sebagai CSV, aligned FASTA, JSON, atau PDF. API REST tersedia di halaman Swagger.</p>
             </details>
           </div>
         </section>
@@ -358,11 +297,11 @@
             <div class="footer-contacts">
               <div>
                 <h3><i></i>Mulai eksplorasi</h3>
-                <button class="demo-button" id="footer-demo" type="button">Buka studi demo TP53 <svg><use href="#i-arrow-up-right" /></svg></button>
+                <button class="demo-button" id="footer-demo" type="button">Buka studi demo TP53 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
               </div>
               <div>
                 <h3><i></i>Gunakan data sendiri</h3>
-                <button id="footer-enter" type="button">Buka ruang kerja <svg><use href="#i-arrow-up-right" /></svg></button>
+                <button id="footer-enter" type="button">Buka ruang kerja <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
               </div>
             </div>
           </div>
@@ -393,20 +332,27 @@
     <div class="shell" id="app-view" hidden>
       <header class="ws-top">
         <button class="icon-btn mobile-menu" id="mobile-menu" aria-label="Buka navigasi" aria-expanded="false">
-          <svg><use href="#i-menu" /></svg>
+          <i data-lucide="menu" aria-hidden="true"></i>
         </button>
         <div class="workspace-breadcrumb">
           <button class="icon-btn rail-toggle" id="rail-toggle" aria-label="Perluas sidebar" aria-expanded="false">
-            <svg><use href="#i-panel-left" /></svg>
+            <i data-lucide="panel-left" aria-hidden="true"></i>
           </button>
           <span>Ruang kerja</span><span aria-hidden="true">/</span><strong id="breadcrumb-page">Mulai dari sini</strong>
         </div>
         <div class="top-right">
+          <div class="lang-switch" id="workspace-language">
+            <button class="lang-trigger" id="workspace-lang-trigger" type="button" aria-label="Pilih bahasa" aria-expanded="false" aria-haspopup="true"><i data-lucide="globe" aria-hidden="true"></i></button>
+            <div class="lang-menu" id="workspace-lang-menu" hidden>
+              <button class="lang-option" type="button" data-language="id">Indonesia</button>
+              <button class="lang-option" type="button" data-language="en">English</button>
+            </div>
+          </div>
           <span class="database-status is-online" role="status">
-            <svg><use href="#i-database" /></svg> SQLite aktif
+            <i data-lucide="database" aria-hidden="true"></i> SQLite aktif
           </span>
           <span class="workspace-demo-label" id="workspace-demo-label" hidden>
-            <svg><use href="#i-flask" /></svg>Studi demo
+            <i data-lucide="flask-conical" aria-hidden="true"></i>Studi demo
           </span>
         </div>
       </header>
@@ -429,23 +375,23 @@
         </button>
         <div class="rail-section-label">Ruang kerja</div>
         <button class="rail-btn on" data-page="start" aria-current="page" aria-label="Mulai dari sini" title="Mulai dari sini">
-          <svg><use href="#i-compass" /></svg><span>Mulai dari sini</span>
+          <i data-lucide="compass" aria-hidden="true"></i><span>Mulai dari sini</span>
         </button>
-        <button class="rail-btn" data-page="history" aria-label="Riwayat" title="Riwayat">
-          <svg><use href="#i-history" /></svg><span>Riwayat</span>
+        <button class="rail-btn" data-page="projects" aria-label="Proyek" title="Proyek">
+          <i data-lucide="folder-open" aria-hidden="true"></i><span>Proyek</span>
         </button>
         <button class="rail-btn" data-page="data" aria-label="Data" title="Data">
-          <svg><use href="#i-database" /></svg><span>Data</span>
+          <i data-lucide="database" aria-hidden="true"></i><span>Data</span>
         </button>
         <button class="rail-btn" data-page="analysis" aria-label="Analisis" title="Analisis">
-          <svg><use href="#i-activity" /></svg><span>Analisis</span>
+          <i data-lucide="activity" aria-hidden="true"></i><span>Analisis</span>
         </button>
         <button class="rail-btn" data-page="report" aria-label="Laporan" title="Laporan">
-          <svg><use href="#i-file-text" /></svg><span>Laporan</span>
+          <i data-lucide="file-text" aria-hidden="true"></i><span>Laporan</span>
         </button>
         <span class="rail-sep"></span>
         <button class="rail-btn rail-end" id="rail-back" aria-label="Kembali ke halaman pembuka" title="Kembali ke halaman pembuka">
-          <svg><use href="#i-arrow-left" /></svg>
+          <i data-lucide="arrow-left" aria-hidden="true"></i>
         </button>
       </aside>
       <button class="backdrop" id="rail-backdrop" aria-label="Tutup navigasi"></button>
@@ -457,17 +403,20 @@
             <p id="page-subtitle">Mulai analisis protein p53 atau kelola data Anda.</p>
           </div>
           <div class="head-actions">
+            <button class="btn" id="edit-project" type="button" hidden>
+              <i data-lucide="pencil" aria-hidden="true"></i> Ubah nama
+            </button>
             <button class="btn" id="new-analysis" type="button" hidden>
-              <svg><use href="#i-plus" /></svg> Analisis baru
+              <i data-lucide="plus" aria-hidden="true"></i> Analisis baru
             </button>
             <button class="btn" id="open-report-btn" type="button" hidden>
-              <svg><use href="#i-file-text" /></svg> Buka laporan
+              <i data-lucide="file-text" aria-hidden="true"></i> Buka laporan
             </button>
           </div>
         </div>
         <div class="error" id="app-error" role="alert" hidden>
           <span id="app-error-text"></span>
-          <button class="icon-btn" id="app-error-close" aria-label="Tutup pesan"><svg><use href="#i-close" /></svg></button>
+          <button class="icon-btn" id="app-error-close" aria-label="Tutup pesan"><i data-lucide="x" aria-hidden="true"></i></button>
         </div>
 
         <!-- START -->
@@ -475,39 +424,30 @@
           <section class="card">
             <div class="card-body start-actions">
               <button class="start-action start-action-demo demo-button" id="start-demo" type="button">
-                <span class="start-icon"><svg><use href="#i-flask" /></svg></span>
+                <span class="start-icon"><i data-lucide="flask-conical" aria-hidden="true"></i></span>
                 <strong>Coba studi demo TP53</strong>
                 <small>Lima protein p53, hasil alignment yang sudah dihitung</small>
               </button>
               <button class="start-action" id="start-new" type="button">
-                <span class="start-icon"><svg><use href="#i-plus" /></svg></span>
-                <strong>Buat analisis baru</strong>
-                <small>Unggah dataset Anda sendiri dan jalankan analisis</small>
+                <span class="start-icon"><i data-lucide="plus" aria-hidden="true"></i></span>
+                <strong>Buat proyek baru</strong>
+                <small>Beri nama proyek, lalu tambahkan dataset di halaman Data</small>
               </button>
             </div>
-          </section>
-          <section class="card" id="start-recent" hidden>
-            <header class="card-head">
-              <div><h2>Analisis terakhir</h2><p id="start-recent-meta">Hasil yang tersimpan di workspace ini.</p></div>
-              <button class="btn sm" id="start-recent-open" type="button">Buka analisis <svg><use href="#i-arrow-right" /></svg></button>
-            </header>
           </section>
         </section>
 
-        <!-- HISTORY -->
-        <section class="page" id="page-history" hidden>
+        <!-- PROJECTS -->
+        <section class="page" id="page-projects" hidden>
           <section class="card">
             <header class="card-head">
-              <div><h2>Riwayat analisis</h2><p>Analisis tersimpan pada workspace browser ini.</p></div>
-              <span class="head-ico"><svg><use href="#i-history" /></svg></span>
+              <div><h2>Proyek Anda</h2><p>Buka proyek untuk mengelola data penelitian dan analisisnya.</p></div>
+              <div class="controls">
+                <button class="btn danger" id="projects-delete-all" type="button"><i data-lucide="trash-2" aria-hidden="true"></i> Hapus semua proyek</button>
+                <button class="btn primary" id="projects-new" type="button"><i data-lucide="plus" aria-hidden="true"></i> Proyek baru</button>
+              </div>
             </header>
-            <div class="card-body">
-              <ul class="history-list" id="history-list"></ul>
-              <p class="inline-message" id="history-message" role="status" hidden></p>
-              <button id="clear-workspace" type="button" class="btn danger">
-                <svg><use href="#i-trash" /></svg> Hapus semua data saya
-              </button>
-            </div>
+            <div class="card-body project-list" id="project-list"></div>
           </section>
         </section>
 
@@ -525,38 +465,40 @@
                   <div class="source-note"><span class="dot purple"></span> P04637 manusia menjadi acuan koordinat DBD dan hotspot.</div>
                 </div>
               </section>
-              <section class="card">
-                <header class="card-head">
-                  <div><h2>Riwayat terbaru</h2><p>Hasil analisis yang dapat dibuka kembali.</p></div>
-                  <button class="btn sm" id="data-history-link" type="button">Semua riwayat <svg><use href="#i-arrow-right" /></svg></button>
-                </header>
-                <ul class="history-list card-body" id="data-history"></ul>
-              </section>
             </div>
             <div class="stack">
               <section class="card">
                 <header class="card-head">
-                  <div><h2>Sumber data</h2><p>Mulai dari dataset TP53 atau unggahan Anda.</p></div>
-                  <span class="head-ico"><svg><use href="#i-upload" /></svg></span>
+                  <div><h2>Tambah sekuens</h2><p>Seret berkas FASTA ke sini atau tempel teks FASTA.</p></div>
+                  <span class="head-ico"><i data-lucide="upload" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body stack">
-                  <button class="btn primary" id="data-load-demo" type="button">Muat dataset TP53 <svg><use href="#i-arrow-right" /></svg></button>
-                  <button class="btn" id="data-upload" type="button"><svg><use href="#i-upload" /></svg> Unggah FASTA</button>
-                  <button class="btn" id="glossary-open" type="button"><svg><use href="#i-help" /></svg> Glosarium</button>
-                </div>
-              </section>
-              <section class="card">
-                <header class="card-head">
-                  <div><h2>Berkas didukung</h2><p>Validasi dilakukan sebelum data disimpan.</p></div>
-                </header>
-                <div class="card-body stack">
-                  <div class="info-rows">
-                    <div><span>FASTA</span><b>.fasta · .fa · .faa · .fna</b></div>
-                    <div><span>Aligned FASTA</span><b>.fas · .txt</b></div>
-                    <div><span>BLAST</span><b>.xml (blastp outfmt 5)</b></div>
-                    <div><span>Batas</span><b>5 MiB per berkas</b></div>
+                  <label class="field">Tipe sekuens
+                    <select id="molecule">
+                      <option value="auto">Deteksi otomatis</option>
+                      <option value="protein">Protein</option>
+                      <option value="dna">DNA → protein (ORF)</option>
+                    </select>
+                  </label>
+                  <div class="dropzone fasta-drop" id="fasta-drop" role="button" tabindex="0" aria-label="Pilih atau seret berkas FASTA">
+                    <span class="drop-icon"><i data-lucide="upload" aria-hidden="true"></i></span>
+                    <strong>Seret dan lepaskan berkas FASTA</strong>
+                    <span>atau <b>pilih dari perangkat</b></span>
+                    <small>.fasta · .fa · .faa · .fna · .fas · .txt · Maks. 5 MiB</small>
                   </div>
+                  <input type="file" id="fasta-file" accept=".fasta,.fa,.faa,.fna,.fas,.txt" hidden />
+                  <label class="field" for="fasta-text">Atau tempel teks FASTA
+                    <textarea id="fasta-text" rows="8" spellcheck="false" placeholder=">sp|P04637|P53_HUMAN OS=Homo sapiens GN=TP53&#10;MEEPQSDPSVEPPLSQETFSD...&#10;>sp|Q9TUB2|P53_PIG OS=Sus scrofa GN=TP53&#10;MEESQSELGVEPPLSQETFSDLWKLL..." ></textarea>
+                  </label>
+                  <div class="controls">
+                    <button class="btn primary" id="fasta-text-submit" type="button"><i data-lucide="plus" aria-hidden="true"></i> Tambahkan FASTA</button>
+                    <button class="btn" id="data-load-demo" type="button">Ke analisis <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+                    <button class="btn" id="glossary-open" type="button"><i data-lucide="circle-help" aria-hidden="true"></i> Glosarium</button>
+                  </div>
+                  <p id="data-upload-message" class="inline-message" role="status" hidden></p>
+                  <p class="muted fasta-supported">Berkas FASTA (.fasta, .fa, .faa, .fna, .fas, .txt) · Maks. 5 MiB.</p>
                 </div>
+                <ul id="uploads" class="upload-list card-body" hidden></ul>
               </section>
             </div>
           </div>
@@ -568,44 +510,17 @@
             <div class="card-body">
               <div class="sequence-panel">
                 <div class="sequence-panel-head">
-                  <div><h2>Pilih data analisis</h2><p class="muted">Gunakan dataset TP53, gabungkan dengan unggahan, atau analisis sekuens sendiri.</p></div>
-                  <span class="count-pill" id="selection-count">Dataset TP53</span>
+                  <div><h2>Pilih data analisis</h2><p class="muted">Pilih sekuens TP53 dan data yang sudah ditambahkan di halaman Data.</p></div>
+                  <span class="count-pill" id="selection-count">5 dari 5 dipilih</span>
                 </div>
-                <div class="seg mode-segmented" role="group" aria-label="Mode input">
-                  <button type="button" id="mode-preset" aria-pressed="true">Dataset TP53</button>
-                  <button type="button" id="mode-upload" aria-pressed="false">Unggah sendiri</button>
-                </div>
-                <div class="form-body" id="upload-options" hidden>
-                  <label>Tipe sekuens
-                    <select id="molecule">
-                      <option value="auto">Deteksi otomatis</option>
-                      <option value="protein">Protein</option>
-                      <option value="dna">DNA → protein (ORF)</option>
-                    </select>
-                  </label>
-                  <label>Mode analisis
-                    <select id="upload-mode">
-                      <option value="upload_merge">Tambahkan ke dataset TP53</option>
-                      <option value="upload_query">Hanya sekuens unggahan</option>
-                    </select>
-                  </label>
-                </div>
-                <section class="preset-sequence-picker" id="preset-picker" aria-labelledby="preset-picker-title">
-                  <div><h3 id="preset-picker-title">Pilih sekuens</h3><p class="muted">Minimal tiga sekuens per alignment.</p></div>
-                  <div class="checks" id="preset-sequences" aria-label="Pilih sekuens TP53"></div>
+                <section class="preset-sequence-picker" aria-labelledby="sequence-picker-title">
+                  <div><h3 id="sequence-picker-title">Pilih sekuens</h3><p class="muted">Minimal tiga sekuens per alignment.</p></div>
+                  <div class="checks" id="sequence-options" aria-label="Pilih sekuens untuk analisis"></div>
                 </section>
-                <div class="dropzone" id="fasta-drop" tabindex="0" role="button" aria-label="Pilih atau letakkan file FASTA" hidden>
-                  <span class="drop-icon"><svg><use href="#i-upload" /></svg></span>
-                  <strong>Tarik &amp; lepas file FASTA</strong>
-                  <span>atau <b>pilih dari perangkat</b></span>
-                  <small>.fasta, .fa, .faa, .fna, .txt · Maks. 5 MB</small>
-                </div>
-                <input type="file" id="fasta-file" accept=".fasta,.fa,.faa,.fna,.fas,.txt" hidden />
-                <ul id="uploads" class="upload-list" hidden></ul>
                 <p id="upload-message" class="inline-message" role="status" hidden></p>
                 <div class="sequence-panel-footer">
                   <span class="muted" id="selection-summary" aria-live="polite">5 protein p53 siap dianalisis.</span>
-                  <button id="run-analysis" type="button" class="btn primary"><svg><use href="#i-play" /></svg> Jalankan analisis</button>
+                  <button id="run-analysis" type="button" class="btn primary"><i data-lucide="play" aria-hidden="true"></i> Jalankan analisis</button>
                 </div>
               </div>
             </div>
@@ -618,7 +533,7 @@
 
           <section class="card" id="analysis-empty">
             <div class="empty">
-              <span class="e-ico"><svg><use href="#i-activity" /></svg></span>
+              <span class="e-ico"><i data-lucide="activity" aria-hidden="true"></i></span>
               <h3>Belum ada hasil analisis</h3>
               <p>Pilih sumber data lalu jalankan analisis untuk melihat ringkasan, BLAST, alignment, konservasi, struktur 3D, dan perbandingan triplet.</p>
             </div>
@@ -648,7 +563,7 @@
                 <section class="card">
                   <header class="card-head">
                     <div><h2>Komposisi kolom alignment</h2><p>Sebaran kolom identik, bervariasi, dan gap.</p></div>
-                    <span class="head-ico"><svg><use href="#i-chart-column" /></svg></span>
+                    <span class="head-ico"><i data-lucide="chart-column-increasing" aria-hidden="true"></i></span>
                   </header>
                   <div class="card-body donut-wrap">
                     <div class="donut3" id="summary-donut"></div>
@@ -666,21 +581,21 @@
                       <button type="button" data-summary-threshold="0.6" aria-pressed="false">60%</button>
                     </div>
                     <div class="gap-list" id="summary-windows"></div>
-                    <button class="btn text sm" id="summary-to-conservation" type="button">Periksa di konservasi <svg><use href="#i-arrow-right" /></svg></button>
+                    <button class="btn text sm" id="summary-to-conservation" type="button">Periksa di konservasi <i data-lucide="arrow-right" aria-hidden="true"></i></button>
                   </div>
                 </section>
               </div>
               <section class="card">
                 <header class="card-head">
                   <div><h2>Matriks identitas</h2><p>Gap tunggal dihitung sebagai perbedaan. Gap ganda dan residu ambigu dikeluarkan.</p></div>
-                  <span class="head-ico"><svg><use href="#i-table" /></svg></span>
+                  <span class="head-ico"><i data-lucide="table" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body table-scroll" id="summary-matrix"></div>
               </section>
               <section class="card">
                 <header class="card-head">
                   <div><h2>Temuan utama</h2><p>Interpretasi otomatis dari hasil alignment.</p></div>
-                  <span class="head-ico"><svg><use href="#i-sparkle" /></svg></span>
+                  <span class="head-ico"><i data-lucide="sparkles" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body stack" id="summary-insights"></div>
               </section>
@@ -690,7 +605,7 @@
               <section class="card">
                 <header class="card-head">
                   <div><h2 id="blast-heading">Hasil pencarian homolog</h2><p id="blast-meta" class="muted"></p></div>
-                  <button type="button" id="blast-upload" class="btn sm"><svg><use href="#i-upload" /></svg> Unggah XML</button>
+                  <button type="button" id="blast-upload" class="btn sm"><i data-lucide="upload" aria-hidden="true"></i> Unggah XML</button>
                 </header>
                 <input type="file" id="blast-file" accept=".xml" hidden />
                 <div class="card-body stack" id="blast-drop">
@@ -716,8 +631,8 @@
                 <header class="card-head">
                   <div><h2>Penjajaran multisekuens</h2><p id="msa-meta" class="muted"></p></div>
                   <div class="head-actions">
-                    <button type="button" id="msa-upload" class="btn sm"><svg><use href="#i-upload" /></svg> Unggah MSA</button>
-                    <button type="button" id="msa-png" class="btn sm"><svg><use href="#i-download" /></svg> PNG</button>
+                    <button type="button" id="msa-upload" class="btn sm"><i data-lucide="upload" aria-hidden="true"></i> Unggah MSA</button>
+                    <button type="button" id="msa-png" class="btn sm"><i data-lucide="download" aria-hidden="true"></i> PNG</button>
                   </div>
                 </header>
                 <input type="file" id="msa-file" accept=".fa,.fasta,.faa,.fas,.txt" hidden />
@@ -801,7 +716,7 @@
               <section class="card">
                 <header class="card-head">
                   <div><h2>Hotspot mutasi kanker</h2><p>Varian yang dilaporkan pada manusia dan residu acuan di setiap spesies.</p></div>
-                  <span class="head-ico"><svg><use href="#i-chart" /></svg></span>
+                  <span class="head-ico"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body table-wrap" id="hotspots"></div>
               </section>
@@ -811,7 +726,7 @@
               <section class="card structure-card">
                 <header class="card-head">
                   <div><h2>Struktur 3D</h2><p>Putar model p53 dan klik residu untuk menelusuri posisinya.</p></div>
-                  <span class="head-ico"><svg><use href="#i-box" /></svg></span>
+                  <span class="head-ico"><i data-lucide="package" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body">
                   <div class="model-panel">
@@ -842,7 +757,7 @@
                       <a id="structure-source" href="https://www.rcsb.org/structure/1TUP" target="_blank" rel="noreferrer">Sumber struktur ↗</a>
                       <div class="controls">
                         <button class="btn sm" type="button" id="structure-reset">Reset kamera</button>
-                        <button class="btn sm" type="button" id="structure-png"><svg><use href="#i-download" /></svg> PNG</button>
+                        <button class="btn sm" type="button" id="structure-png"><i data-lucide="download" aria-hidden="true"></i> PNG</button>
                       </div>
                     </div>
                   </div>
@@ -874,7 +789,7 @@
         <section class="page" id="page-report" hidden>
           <section class="card" id="report-empty">
             <div class="empty">
-              <span class="e-ico"><svg><use href="#i-file-text" /></svg></span>
+              <span class="e-ico"><i data-lucide="file-text" aria-hidden="true"></i></span>
               <h3>Belum ada laporan</h3>
               <p>Jalankan analisis terlebih dahulu untuk membuat ringkasan dan mengekspor hasil.</p>
             </div>
@@ -884,7 +799,7 @@
               <section class="card insight">
                 <header class="card-head">
                   <div><h2>Apa yang ditunjukkan data?</h2><p>Ringkasan temuan dari alignment yang dipilih.</p></div>
-                  <span class="head-ico"><svg><use href="#i-sparkle" /></svg></span>
+                  <span class="head-ico"><i data-lucide="sparkles" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body stack">
                   <div id="insights"></div>
@@ -894,12 +809,12 @@
               <section class="card">
                 <header class="card-head">
                   <div><h2>Ekspor hasil</h2><p id="report-meta" class="muted"></p></div>
-                  <span class="head-ico"><svg><use href="#i-file-down" /></svg></span>
+                  <span class="head-ico"><i data-lucide="file-down" aria-hidden="true"></i></span>
                 </header>
                 <div class="card-body stack">
                   <div class="info-rows" id="report-facts"></div>
                   <div class="report-actions">
-                    <button type="button" class="btn primary" id="report-pdf"><svg><use href="#i-download" /></svg> Unduh PDF</button>
+                    <button type="button" class="btn primary" id="report-pdf"><i data-lucide="download" aria-hidden="true"></i> Unduh PDF</button>
                     <button type="button" class="btn" data-export="csv">CSV</button>
                     <button type="button" class="btn" data-export="fasta">FASTA</button>
                     <button type="button" class="btn" data-export="json">JSON</button>
@@ -917,7 +832,7 @@
     <dialog id="glossary-dialog" class="glossary" aria-labelledby="glossary-title">
       <div class="dialog-head">
         <div><h2 id="glossary-title">Glosarium</h2><p class="muted">Istilah yang dipakai di ruang kerja.</p></div>
-        <form method="dialog"><button class="icon-btn" aria-label="Tutup glosarium"><svg><use href="#i-close" /></svg></button></form>
+        <form method="dialog"><button class="icon-btn" aria-label="Tutup glosarium"><i data-lucide="x" aria-hidden="true"></i></button></form>
       </div>
       <dl>
         <dt>MSA</dt>
@@ -934,6 +849,21 @@
         <dd>Skor keyakinan lokal model AlphaFold, dari 0 sampai 100.</dd>
       </dl>
       <form method="dialog"><button class="btn">Tutup</button></form>
+    </dialog>
+
+    <dialog id="project-dialog" class="project-dialog" aria-labelledby="project-dialog-title">
+      <form id="project-form">
+        <h2 id="project-dialog-title">Buat proyek baru</h2>
+        <p class="muted" id="project-dialog-copy">Beri nama proyek, lalu tambahkan dataset Anda di halaman Data.</p>
+        <label class="field" for="project-name">Nama proyek
+          <input id="project-name" name="name" type="text" maxlength="80" autocomplete="off" required />
+        </label>
+        <p class="inline-message error" id="project-dialog-error" role="alert" hidden></p>
+        <div class="project-dialog-actions">
+          <button class="btn" id="project-cancel" type="button">Batal</button>
+          <button class="btn primary" type="submit" id="project-submit"><i data-lucide="plus" aria-hidden="true"></i> Buat proyek</button>
+        </div>
+      </form>
     </dialog>
 
     <div class="toast" id="toast" role="status" hidden></div>

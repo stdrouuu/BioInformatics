@@ -1,25 +1,38 @@
+import { copy, copyNode, formatCopy, setCopy, setCopyAttribute } from './i18n.js';
+
 export const $ = (id) => document.getElementById(id);
 export const percent = (value, digits = 1) =>
-  value == null ? '—' : `${(value * 100).toLocaleString('id-ID', { maximumFractionDigits: digits })}%`;
+  value == null ? '—' : formatCopy((locale) =>
+    value.toLocaleString(locale, { style: 'percent', maximumFractionDigits: digits }),
+  );
+
+export function sequenceLabel(sequence) {
+  return sequence.source === 'preset' ? copy(sequence.label) : sequence.label;
+}
 export const classNames = {
-  identical: 'Identik di semua sekuens',
-  identical_except_gap: 'Identik, dengan gap',
-  conserved_class: 'Substitusi konservatif',
-  variable: 'Substitusi non-konservatif',
-  gap_dominant: 'Didominasi gap',
+  identical: copy('Identik di semua sekuens'),
+  identical_except_gap: copy('Identik, dengan gap'),
+  conserved_class: copy('Substitusi konservatif'),
+  variable: copy('Substitusi non-konservatif'),
+  gap_dominant: copy('Didominasi gap'),
   gap: 'Gap',
 };
 export const methodNames = {
-  preset: 'FAMSA (prakomputasi)',
+  preset: copy('FAMSA (prakomputasi)'),
   mafft: 'MAFFT',
   center_star: 'Center-star · BLOSUM62',
-  uploaded: 'MSA unggahan',
+  uploaded: copy('MSA unggahan'),
 };
 
 export let workspace = localStorage.getItem('tp53-workspace');
 if (!workspace) {
   workspace = crypto.randomUUID();
   localStorage.setItem('tp53-workspace', workspace);
+}
+
+export function setWorkspaceId(id) {
+  workspace = id;
+  localStorage.setItem('tp53-workspace', id);
 }
 
 export const state = {
@@ -56,20 +69,22 @@ export function coordinatePositions() {
 export function el(tag, props = {}, ...contents) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
-    if (value != null) node.setAttribute(key, String(value));
+    if (value != null) setCopyAttribute(node, key, value);
   }
-  node.append(...contents.filter((content) => content != null));
+  node.append(...contents.filter((content) => content != null).map(copyNode));
   return node;
 }
 
 export function icon(name) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(ns, 'use');
-  use.setAttribute('href', `#i-${name}`);
-  svg.append(use);
-  return svg;
+  const aliases = { close: 'x', trash: 'trash-2', sparkle: 'sparkles', chart: 'chart-no-axes-combined', grid: 'grid-2x2' };
+  const node = document.createElement('i');
+  node.setAttribute('data-lucide', aliases[name] || name);
+  node.setAttribute('aria-hidden', 'true');
+  return node;
+}
+
+export function refreshIcons(root = document) {
+  window.lucide?.createIcons({ root });
 }
 
 export function table(headers, rows, className) {
@@ -90,7 +105,7 @@ export function table(headers, rows, className) {
 export function message(id, text = '', isError = false) {
   const node = $(id);
   node.hidden = !text;
-  node.textContent = text;
+  setCopy(node, text);
   node.classList.toggle('error', isError);
 }
 
