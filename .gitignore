@@ -1,0 +1,8 @@
+.venv/
+.deps/
+.asset-tools/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+data/*.db*

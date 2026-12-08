@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Eksplorasi konservasi, alignment, dan struktur TP53 lintas spesies." />
+    <meta name="theme-color" content="#11182b" />
+    <title>TP53 Explorer · Analisis lintas spesies</title>
+    <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/css/app.css" />
+    <script defer src="/static/vendor/3Dmol-min.js"></script>
+    <script defer src="/static/vendor/plotly.min.js"></script>
+    <script type="module" src="/static/js/main.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#dataset">Lewati ke dataset</a>
+    <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-dna" viewBox="0 0 24 24">
+        <path d="M6 2c0 10 12 10 12 20M18 2c0 10-12 10-12 20M7 5h10M9 9h6m-6 6h6m-8 4h10" />
+      </symbol>
+      <symbol id="i-history" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path d="M20.5 14A8.7 8.7 0 0 1 10 3.5 8.7 8.7 0 1 0 20.5 14Z" />
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M7 4.7a1 1 0 0 1 1.5-.9l12 7.3a1 1 0 0 1 0 1.8l-12 7.3a1 1 0 0 1-1.5-.9Z"
+        />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5" /></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6ZM14 3v5h4M9 13h6m-6 4h6" /></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 4v12m-4-4 4 4 4-4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
+      </symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24">
+        <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" />
+      </symbol>
+      <symbol id="i-cube" viewBox="0 0 24 24">
+        <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9" />
+      </symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-6 4 3 5-7" /></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <path d="M4 10h16M4 15h16M10 4v16m5-16v16" />
+      </symbol>
+      <symbol id="i-help" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1v1m0 3h.01" />
+      </symbol>
+    </svg>
+    <header class="topbar">
+      <div class="top-inner">
+        <a class="brand" href="#atas"
+          ><span class="brand-mark"
+            ><svg><use href="#i-dna" /></svg></span
+          >TP53 <span>Explorer</span></a
+        >
+        <nav class="nav" aria-label="Bagian analisis">
+          <a href="#dataset" class="active" aria-current="location">Dataset</a><a href="#blast">BLAST</a
+          ><a href="#msa">MSA</a><a href="#konservasi">Konservasi</a><a href="#struktur">Struktur 3D</a
+          ><a href="#triplet">Perbandingan</a><a href="#laporan">Laporan</a>
+        </nav>
+        <div class="header-actions">
+          <button class="history-button" id="history-open" type="button">
+            <svg><use href="#i-history" /></svg><span>Riwayat</span></button
+          ><button class="icon-button theme-switch" id="theme" aria-label="Aktifkan mode gelap" type="button">
+            <svg><use href="#i-moon" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="shell" id="atas">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <h1 id="page-title">Analisis <span>TP53</span><br />lintas spesies</h1>
+          <p>
+            Bandingkan protein p53 dari lima spesies mamalia. Telusuri konservasi residu, hotspot kanker, dan
+            struktur 3D dari satu workspace.
+          </p>
+          <div class="hero-actions">
+            <button class="button primary demo-button" type="button">
+              <svg><use href="#i-play" /></svg>Pakai data contoh TP53</button
+            ><a href="#dataset" class="button hero-secondary" id="hero-upload"
+              ><svg><use href="#i-upload" /></svg>Unggah FASTA</a
+            >
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="hero-radial"></div>
+          <div id="hero-model" class="hero-model"></div>
+          <div class="model-key">
+            <span class="model-id"><i></i> PDB 1TUP</span><strong>p53 · Rantai B</strong
+            ><span>Homo sapiens</span><span>Difraksi sinar-X · 2,20 Å</span>
+          </div>
+        </div>
+      </section>
+      <nav class="stepper" aria-label="Alur analisis">
+        <span class="step-caption"
+          ><svg><use href="#i-layers" /></svg> Alur analisis</span
+        >
+        <a href="#dataset"
+          ><span class="step-no">1</span><span>Dataset<small>Sekuens</small></span></a
+        >
+        <a href="#blast"
+          ><span class="step-no">2</span><span>BLAST<small>Homolog</small></span></a
+        >
+        <a href="#msa"
+          ><span class="step-no">3</span><span>MSA<small>Alignment</small></span></a
+        >
+        <a href="#konservasi"
+          ><span class="step-no">4</span><span>Konservasi<small>Residu</small></span></a
+        >
+        <a href="#struktur"
+          ><span class="step-no">5</span><span>Struktur 3D<small>Protein p53</small></span></a
+        >
+        <a href="#triplet"
+          ><span class="step-no">6</span><span>Perbandingan<small>Triplet</small></span></a
+        >
+        <a href="#laporan"
+          ><span class="step-no">7</span><span>Laporan<small>Ekspor</small></span></a
+        >
+      </nav>
+      <div class="run-state" id="run-state" hidden>
+        <progress aria-label="Kemajuan analisis" id="run-progress" max="4" value="0"></progress
+        ><span id="run-message" role="status"></span>
+      </div>
+
+      <section class="workflow" id="dataset" aria-labelledby="dataset-title">
+        <div class="section-head">
+          <div>
+            <span class="section-icon"
+              ><svg><use href="#i-dna" /></svg
+            ></span>
+            <div>
+              <h2 id="dataset-title">Dataset &amp; sekuens</h2>
+              <p>Pilih referensi TP53 atau masukkan sekuens kamu sendiri.</p>
+            </div>
+          </div>
+          <button class="button outline" type="button" id="glossary-open">
+            <svg><use href="#i-help" /></svg>Glosarium
+          </button>
+        </div>
+        <div class="data-grid">
+          <article class="panel intake">
+            <h3>Masukkan sekuens</h3>
+            <div class="segmented" role="group" aria-label="Mode input">
+              <button type="button" id="mode-preset" aria-pressed="true">Dataset TP53</button
+              ><button type="button" id="mode-upload" aria-pressed="false">Unggah sendiri</button>
+            </div>
+            <div
+              class="dropzone"
+              id="fasta-drop"
+              tabindex="0"
+              role="button"
+              aria-label="Pilih atau letakkan file FASTA"
+            >
+              <span class="drop-icon"
+                ><svg><use href="#i-upload" /></svg></span
+              ><strong>Tarik &amp; lepas file FASTA</strong><span>atau <b>pilih dari perangkat</b></span
+              ><small>.fasta, .fa, .faa, .fna, .txt · Maks. 5 MB</small>
+            </div>
+            <input type="file" id="fasta-file" accept=".fasta,.fa,.faa,.fna,.fas,.txt" hidden />
+            <div class="form-body" id="upload-options" hidden>
+              <label class="field"
+                >Tipe sekuens<select id="molecule">
+                  <option value="auto">Deteksi otomatis</option>
+                  <option value="protein">Protein</option>
+                  <option value="dna">DNA → protein (ORF)</option>
+                </select></label
+              >
+              <label class="field"
+                >Mode analisis<select id="upload-mode">
+                  <option value="upload_merge">Tambahkan ke dataset TP53</option>
+                  <option value="upload_query">Hanya sekuens unggahan</option>
+                </select></label
+              >
+            </div>
+            <ul id="uploads" class="upload-list" hidden></ul>
+            <p id="upload-message" class="inline-message" role="status" hidden></p>
+            <button id="run-analysis" type="button" class="button primary wide">
+              <svg><use href="#i-play" /></svg>Jalankan analisis
+            </button>
+          </article>
+          <article class="panel references">
+            <div class="panel-head">
+              <div>
+                <h3>Referensi TP53</h3>
+                <p>Sekuens protein dari UniProtKB</p>
+              </div>
+              <span class="count-pill" id="dataset-count">5 spesies</span>
+            </div>
+            <div class="table-wrap" id="dataset-table"><p class="muted padded">Memuat dataset…</p></div>
+            <div class="source-note">
+              <span class="dot purple"></span> P04637 manusia menjadi acuan koordinat DBD dan hotspot.
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="workflow" id="blast" aria-labelledby="blast-title">
+        <div class="section-head">
+          <div>
+            <span class="section-icon"
+              ><svg><use href="#i-chart" /></svg
+            ></span>
+            <div>
+              <h2 id="blast-title">Hasil BLAST</h2>
+              <p>Periksa identitas, cakupan, dan gap pada setiap hit.</p>
+            </div>
+          </div>
+          <button type="button" id="blast-upload" class="button outline needs-analysis">
+            <svg><use href="#i-upload" /></svg>Unggah XML
+          </button>
+        </div>
+        <input type="file" id="blast-file" accept=".xml" hidden />
+        <div class="panel empty wait-analysis">
+          <svg><use href="#i-file" /></svg>
+          <p>Jalankan analisis untuk melihat hasil contoh atau mengunggah BLAST XML.</p>
+        </div>
+        <article class="panel results padded" id="blast-drop">
+          <div class="toolbar">
+            <div>
+              <h3 id="blast-heading">Hit BLAST</h3>
+              <p id="blast-meta" class="muted"></p>
+            </div>
+            <div id="blast-filters" class="controls">
+              <label class="field">Query<select id="blast-query"></select></label
+              ><label class="field"
+                >Cari organisme atau aksesi<input
+                  id="blast-filter"
+                  type="search"
+                  placeholder="Contoh: P04637" /></label
+              ><label class="field"
+                >Urutkan<select id="blast-sort">
+                  <option value="evalue">E-value</option>
+                  <option value="identity_pct">Identitas</option>
+                  <option value="query_cover">Cakupan</option>
+                </select></label
+              >
+            </div>
+          </div>
+          <p id="blast-message" class="inline-message" role="status" hidden></p>
+          <div id="blast-content"></div>
+        </article>
+      </section>
+
+      <section class="workflow" id="msa" aria-labelledby="msa-title">
+        <div class="section-head">
+          <div>
+            <span class="section-icon"
+              ><svg><use href="#i-grid" /></svg
+            ></span>
+            <div>
+              <h2 id="msa-title">Multiple Sequence Alignment</h2>
+              <p>Telusuri konsensus, substitusi, dan posisi gap.</p>
+            </div>
+          </div>
+          <button type="button" id="msa-upload" class="button outline">
+            <svg><use href="#i-upload" /></svg>Unggah MSA
+          </button>
+        </div>
+        <input type="file" id="msa-file" accept=".fa,.fasta,.faa,.fas,.txt" hidden />
+        <p id="msa-message" class="inline-message" role="status" hidden></p>
+        <div class="panel empty wait-analysis">
+          <svg><use href="#i-grid" /></svg>
+          <p>Jalankan analisis dengan minimal tiga sekuens untuk melihat alignment.</p>
+        </div>
+        <div class="results">
+          <article class="panel padded">
+            <div class="toolbar">
+              <div>
+                <h3>Alignment residu</h3>
+                <p id="msa-meta" class="muted"></p>
+              </div>
+              <div class="controls">
+                <label class="field"
+                  >Warna<select id="msa-palette">
+                    <option value="chemical">Kelas asam amino</option>
+                    <option value="difference">Perbedaan dari konsensus</option>
+                    <option value="clustal">Palet Clustal</option>
+                  </select></label
+                ><label class="field">Koordinat<select id="coord-mode"></select></label
+                ><button type="button" id="msa-png" class="button outline">
+                  <svg><use href="#i-download" /></svg>PNG
+                </button>
+              </div>
+            </div>
+            <div class="alignment" id="alignment" data-palette="chemical">
+              <div id="msa-labels" class="msa-labels"></div>
+              <div class="msa-scroll" id="msa-scroll">
+                <div id="msa-track">
+                  <canvas
+                    id="msa-canvas"
+                    tabindex="0"
+                    role="img"
+                    aria-label="Alignment interaktif. Gunakan panah kiri dan kanan untuk memilih kolom."
+                  ></canvas>
+                </div>
+              </div>
+            </div>
+            <div id="aa-legend" class="legend aa-legend"></div>
+            <div class="focus-line">
+              <div id="column-detail" aria-live="polite"></div>
+              <label class="field jump"
+                >Lompat ke kolom<input id="msa-jump" type="number" min="1" inputmode="numeric"
+              /></label>
+            </div>
+            <details class="disclosure" open>
+              <summary>Gap &amp; perbedaan</summary>
+              <div id="gaps-content"></div>
+            </details>
+          </article>
+          <div class="pair-grid">
+            <article class="panel padded">
+              <h3>Matriks identitas</h3>
+              <p class="muted subcopy">Pasangan residu non-gap</p>
+              <div id="matrix" class="table-wrap"></div>
+            </article>
+            <article class="panel padded">
+              <h3>Pohon kekerabatan</h3>
+              <p class="muted subcopy">UPGMA · jarak 1 − identitas alignment</p>
+              <div id="tree"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="workflow" id="konservasi" aria-labelledby="conservation-title">
+        <div class="section-head">
+          <div>
+            <span class="section-icon"
+              ><svg><use href="#i-chart" /></svg
+            ></span>
+            <div>
+              <h2 id="conservation-title">Konservasi residu</h2>
+              <p>Petakan wilayah yang bertahan di sepanjang alignment.</p>
+            </div>
+          </div>
+          <label class="toggle results"
+            ><input type="checkbox" id="hotspot-toggle" checked /> Hotspot kanker</label
+          >
+        </div>
+        <div class="panel empty wait-analysis">
+          <svg><use href="#i-chart" /></svg>
+          <p>Grafik konservasi tersedia setelah MSA dihitung.</p>
+        </div>
+        <div class="results">
+          <div id="conservation-stats" class="metric-grid"></div>
+          <article class="panel padded">
+            <div class="toolbar">
+              <div>
+                <h3>Wilayah konservatif</h3>
+                <p class="muted">Pilih titik atau geser rentang pada minimap.</p>
+              </div>
+              <div class="controls">
+                <label class="field"
+                  >Metrik<select id="metric">
+                    <option value="identity">Identitas</option>
+                    <option value="identity_nogap">Identitas tanpa gap</option>
+                    <option value="entropy">Entropi Shannon</option>
+                  </select></label
+                ><label class="field"
+                  >Jendela<select id="smoothing">
+                    <option>1</option>
+                    <option>5</option>
+                    <option>11</option>
+                  </select></label
+                ><label class="field"
+                  >Ambang <output id="threshold-value">0%</output
+                  ><input type="range" id="threshold" min="0" max="100" step="5" value="0"
+                /></label>
+              </div>
+            </div>
+            <div
+              id="chart"
+              class="conservation-chart"
+              aria-label="Grafik konservasi residu dan fraksi gap"
+            ></div>
+            <div class="chart-options">
+              <label><input type="checkbox" id="other-domains" /> Tampilkan domain lain</label
+              ><button type="button" class="text-button" id="chart-reset">Reset rentang</button>
+            </div>
+          </article>
+          <article class="panel padded space-top">
+            <h3>Hotspot mutasi kanker</h3>
+            <p class="muted subcopy">
+              Varian yang dilaporkan pada manusia dan residu acuan di setiap spesies.
+            </p>
+            <div id="hotspots" class="table-wrap"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="workflow" id="struktur" aria-labelledby="structure-title">
+        <div class="section-head">
+          <div>
+            <span class="section-icon"
+              ><svg><use href="#i-cube" /></svg
+            ></span>
+            <div>
+              <h2 id="structure-title">Struktur 3D</h2>
+              <p>Putar model p53 dan klik residu untuk menelusuri posisinya.</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel empty wait-analysis">
+          <svg><use href="#i-cube" /></svg>
+          <p>Jalankan analisis untuk mewarnai struktur dengan data konservasi.</p>
+        </div>
+        <article class="panel padded results model-panel">
+          <div id="structure-host" class="structure-host">
+            <div id="structure-screen" aria-label="Model p53 tiga dimensi"></div>
+            <div class="structure-overlay" id="structure-info" aria-live="polite"></div>
+            <p class="structure-hint" id="structure-message"></p>
+          </div>
+          <div class="structure-controls">
+            <h3>Tampilan model</h3>
+            <label class="field">Struktur<select id="structure-choice"></select></label
+            ><label class="field"
+              >Warna<select id="structure-color">
+                <option value="conservation">Konservasi</option>
+                <option value="domain">Domain</option>
+                <option value="plddt">pLDDT (AlphaFold)</option>
+              </select></label
+            ><label class="field"
+              >Representasi<select id="structure-style">
+                <option value="cartoon">Cartoon</option>
+                <option value="surface">Permukaan</option>
+                <option value="stick">Stick</option>
+              </select></label
+            ><label id="dna-toggle-label"
+              ><input type="checkbox" id="dna-toggle" checked /> Tampilkan DNA</label
+            >
+            <div id="model-legend" class="model-legend"></div>
+            <a
+              id="structure-source"
+              href="https://www.rcsb.org/structure/1TUP"
+              target="_blank"
+              rel="noreferrer"
+              >Sumber struktur ↗</a
+            >
+            <div class="controls">
+              <button class="button outline" type="button" id="structure-reset">Reset kamera</button
+              ><button class="button outline" type="button" id="structure-png">
+                <svg><use href="#i-download" /></svg>PNG
+              </button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="workflow" id="triplet" aria-labelledby="triplet-title">
+        <div class="section-head">
+          <div>
+            <span class="section-icon"
+              ><svg><use href="#i-layers" /></svg
+            ></span>
+            <div>
+              <h2 id="triplet-title">Perbandingan tiga sekuens</h2>
+              <p>Temukan kolom yang identik dan pasangan yang paling mirip.</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel empty wait-analysis">
+          <svg><use href="#i-layers" /></svg>
+          <p>Jalankan MSA untuk memilih tiga sekuens.</p>
+        </div>
+        <article class="panel padded results">
+          <div class="toolbar">
+            <div>
+              <h3>Triplet Explorer</h3>
+              <p class="muted">Pilih tepat tiga sekuens.</p>
+            </div>
+            <label><input id="triplet-realign" type="checkbox" /> Sejajarkan ulang triplet</label>
+          </div>
+          <div id="triplet-options" class="chips"></div>
+          <p id="triplet-message" class="inline-message" role="status" hidden></p>
+          <div id="triplet-body"></div>
+          <details class="disclosure">
+            <summary>Peringkat kombinasi</summary>
+            <div id="triplet-ranking" class="table-wrap"></div>
+          </details>
+        </article>
+      </section>
+
+      <section class="workflow" id="laporan" aria-labelledby="report-title">
+        <div class="section-head">
+          <div>
+            <span class="section-icon"
+              ><svg><use href="#i-file" /></svg
+            ></span>
+            <div>
+              <h2 id="report-title">Kesimpulan &amp; laporan</h2>
+              <p>Rangkum temuan dan unduh hasil analisis.</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel empty wait-analysis">
+          <svg><use href="#i-file" /></svg>
+          <p>Jalankan analisis untuk menghasilkan kesimpulan dan laporan.</p>
+        </div>
+        <div class="results report-grid">
+          <article class="panel padded insight">
+            <h3>Apa yang ditunjukkan data?</h3>
+            <div id="insights"></div>
+            <div id="analysis-warnings"></div>
+          </article>
+          <article class="panel padded">
+            <h3>Ekspor hasil</h3>
+            <p class="muted subcopy" id="report-meta"></p>
+            <div class="report-actions">
+              <button type="button" class="button primary" id="report-pdf">
+                <svg><use href="#i-download" /></svg>Unduh PDF</button
+              ><button type="button" class="button outline" data-export="csv">CSV</button
+              ><button type="button" class="button outline" data-export="fasta">FASTA</button
+              ><button type="button" class="button outline" data-export="json">JSON</button>
+            </div>
+            <label class="snapshot-option"
+              ><input id="include-snapshot" type="checkbox" /> Sertakan snapshot struktur 3D</label
+            >
+            <p class="inline-message" id="report-message" role="status" hidden></p>
+          </article>
+        </div>
+      </section>
+      <footer>
+        <div><strong>TP53 Explorer</strong><span>Studi kasus bioinformatika · Data edukasi</span></div>
+        <div class="footer-links">
+          <a href="https://www.uniprot.org/uniprotkb/P04637/entry" target="_blank" rel="noreferrer"
+            >UniProtKB</a
+          ><a href="https://www.rcsb.org/structure/1TUP" target="_blank" rel="noreferrer">RCSB PDB</a
+          ><a href="https://alphafold.ebi.ac.uk/entry/P04637" target="_blank" rel="noreferrer">AlphaFold DB</a
+          ><a href="#atas">Kembali ke atas ↑</a>
+        </div>
+      </footer>
+    </main>
+    <dialog id="history-dialog" class="drawer" aria-labelledby="history-title">
+      <div class="dialog-head">
+        <div>
+          <h2 id="history-title">Riwayat analisis</h2>
+          <p class="muted">Tersimpan di workspace browser ini.</p>
+        </div>
+        <form method="dialog">
+          <button class="icon-button" aria-label="Tutup riwayat">
+            <svg><use href="#i-close" /></svg>
+          </button>
+        </form>
+      </div>
+      <ul class="history-list" id="history-list"></ul>
+      <p id="history-message" class="inline-message" role="status" hidden></p>
+      <button id="clear-workspace" type="button" class="button danger">Hapus semua data saya</button>
+    </dialog>
+    <dialog id="glossary-dialog" class="glossary" aria-labelledby="glossary-title">
+      <div class="dialog-head">
+        <h2 id="glossary-title">Glosarium</h2>
+        <form method="dialog">
+          <button class="icon-button" aria-label="Tutup glosarium">
+            <svg><use href="#i-close" /></svg>
+          </button>
+        </form>
+      </div>
+      <dl>
+        <dt>MSA</dt>
+        <dd>Penyelarasan beberapa sekuens agar posisi yang sepadan bisa dibandingkan.</dd>
+        <dt>Identitas</dt>
+        <dd>Fraksi residu yang sama. Di grafik, pembaginya mencakup gap kecuali kamu memilih sebaliknya.</dd>
+        <dt>Gap</dt>
+        <dd>Posisi kosong pada baris alignment, dilambangkan dengan tanda minus.</dd>
+        <dt>E-value</dt>
+        <dd>Perkiraan jumlah hit dengan skor setara atau lebih baik yang muncul secara kebetulan.</dd>
+        <dt>DBD</dt>
+        <dd>Domain pengikat DNA, dipetakan dari residu manusia 102–292 ke kolom alignment.</dd>
+        <dt>pLDDT</dt>
+        <dd>Skor keyakinan lokal model AlphaFold, dari 0 sampai 100.</dd>
+      </dl>
+      <button id="tour-start" class="button outline" type="button">Mulai tur singkat</button>
+    </dialog>
+    <dialog id="tour-dialog" class="glossary" aria-labelledby="tour-title">
+      <div class="dialog-head">
+        <h2 id="tour-title">Tur analisis</h2>
+        <form method="dialog">
+          <button class="icon-button" aria-label="Tutup tur">
+            <svg><use href="#i-close" /></svg>
+          </button>
+        </form>
+      </div>
+      <p id="tour-copy"></p>
+      <div class="controls">
+        <button id="tour-next" class="button primary" type="button">Lanjut</button
+        ><a id="tour-link" class="button outline" href="#dataset">Buka bagian</a>
+      </div>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "reference": {"accession": "P04637", "length": 393},
+  "domains": [
+    {"name": "TAD", "start": 1, "end": 61, "note": "Transaktivasi (batas perkiraan)"},
+    {"name": "Proline-rich", "start": 64, "end": 92, "note": "Wilayah kaya prolin (batas perkiraan)"},
+    {"name": "DBD", "start": 102, "end": 292, "note": "Domain pengikat DNA · UniProt P04637"},
+    {"name": "NLS", "start": 305, "end": 321, "note": "Sinyal lokalisasi nuklir bipartit · UniProt P04637"},
+    {"name": "TET", "start": 325, "end": 356, "note": "Oligomerisasi · UniProt P04637"},
+    {"name": "C-terminal", "start": 363, "end": 393, "note": "Wilayah regulasi (batas perkiraan)"}
+  ],
+  "hotspots": [
+    {"pos": 175, "ref": "R", "common": ["R175H"], "type": "Struktural"},
+    {"pos": 220, "ref": "Y", "common": ["Y220C"], "type": "Struktural"},
+    {"pos": 245, "ref": "G", "common": ["G245S"], "type": "Struktural"},
+    {"pos": 248, "ref": "R", "common": ["R248Q", "R248W"], "type": "Kontak DNA"},
+    {"pos": 249, "ref": "R", "common": ["R249S"], "type": "Struktural"},
+    {"pos": 273, "ref": "R", "common": ["R273H", "R273C"], "type": "Kontak DNA"},
+    {"pos": 282, "ref": "R", "common": ["R282W"], "type": "Struktural"}
+  ],
+  "sources": [
+    {"label": "UniProtKB P04637", "url": "https://www.uniprot.org/uniprotkb/P04637/entry"},
+    {"label": "NCI TP53 Database", "url": "https://tp53.cancer.gov/"},
+    {"label": "Why are there hotspot mutations in TP53?", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5729536/"}
+  ]
+}
