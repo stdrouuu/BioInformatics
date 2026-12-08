@@ -6,12 +6,14 @@
     <meta name="description" content="Bio53 — telusuri protein p53 dari sekuens, alignment, BLAST, konservasi, hingga struktur 3D." />
     <meta name="theme-color" content="#f5f6f7" />
     <title>Bio53 · Analisis komparatif protein p53</title>
-    <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/static/css/app.css" />
+    <link rel="icon" href="/static/icon.svg?v=2" type="image/svg+xml" sizes="any" />
+    <link rel="shortcut icon" href="/static/favicon.ico?v=2" />
+    <link rel="icon" href="/static/favicon.png?v=2" type="image/png" sizes="64x64" />
+    <link rel="stylesheet" href="/static/css/app.css?v=18" />
     <script defer src="/static/vendor/3Dmol-min.js"></script>
     <script defer src="/static/vendor/plotly.min.js"></script>
     <script async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
-    <script type="module" src="/static/js/main.js"></script>
+    <script type="module" src="/static/js/main.js?v=16"></script>
   </head>
   <body>
     <a class="skip" href="#landing-content">Lewati ke konten</a>
@@ -336,7 +338,7 @@
         </button>
         <div class="workspace-breadcrumb">
           <button class="icon-btn rail-toggle" id="rail-toggle" aria-label="Perluas sidebar" aria-expanded="false">
-            <i data-lucide="panel-left" aria-hidden="true"></i>
+            <i data-lucide="panel-left-open" aria-hidden="true"></i>
           </button>
           <span>Ruang kerja</span><span aria-hidden="true">/</span><strong id="breadcrumb-page">Mulai dari sini</strong>
         </div>
@@ -403,6 +405,8 @@
             <p id="page-subtitle">Mulai analisis protein p53 atau kelola data Anda.</p>
           </div>
           <div class="head-actions">
+            <button class="btn danger" id="projects-delete-all" type="button" hidden><i data-lucide="trash-2" aria-hidden="true"></i> Hapus semua proyek</button>
+            <button class="btn primary" id="projects-new" type="button" hidden><i data-lucide="plus" aria-hidden="true"></i> Proyek baru</button>
             <button class="btn" id="edit-project" type="button" hidden>
               <i data-lucide="pencil" aria-hidden="true"></i> Ubah nama
             </button>
@@ -440,13 +444,6 @@
         <!-- PROJECTS -->
         <section class="page" id="page-projects" hidden>
           <section class="card">
-            <header class="card-head">
-              <div><h2>Proyek Anda</h2><p>Buka proyek untuk mengelola data penelitian dan analisisnya.</p></div>
-              <div class="controls">
-                <button class="btn danger" id="projects-delete-all" type="button"><i data-lucide="trash-2" aria-hidden="true"></i> Hapus semua proyek</button>
-                <button class="btn primary" id="projects-new" type="button"><i data-lucide="plus" aria-hidden="true"></i> Proyek baru</button>
-              </div>
-            </header>
             <div class="card-body project-list" id="project-list"></div>
           </section>
         </section>
@@ -454,23 +451,26 @@
         <!-- DATA -->
         <section class="page" id="page-data" hidden>
           <div class="grid-2">
-            <div class="stack">
+            <div class="stack" id="dataset-panel">
               <section class="card">
                 <header class="card-head">
                   <div><h2 id="dataset-title">Sekuens protein</h2><p>Periksa sumber data sebelum membandingkan sekuens.</p></div>
-                  <span class="count-pill" id="dataset-count">5 spesies</span>
                 </header>
                 <div class="card-body stack">
                   <div class="table-wrap" id="dataset-table"><p class="muted padded">Memuat dataset…</p></div>
                   <div class="source-note"><span class="dot purple"></span> P04637 manusia menjadi acuan koordinat DBD dan hotspot.</div>
+                  <div class="controls demo-analysis-controls" id="demo-analysis-controls" hidden>
+                    <span class="muted" id="selection-count" aria-live="polite"></span>
+                    <button class="btn primary" id="run-analysis" type="button"><i data-lucide="play" aria-hidden="true"></i> Jalankan analisis</button>
+                  </div>
                 </div>
               </section>
             </div>
-            <div class="stack">
+            <div class="stack" id="data-upload-panel">
               <section class="card">
                 <header class="card-head">
                   <div><h2>Tambah sekuens</h2><p>Seret berkas FASTA ke sini atau tempel teks FASTA.</p></div>
-                  <span class="head-ico"><i data-lucide="upload" aria-hidden="true"></i></span>
+                  <button class="btn sm" id="glossary-open" type="button"><i data-lucide="circle-help" aria-hidden="true"></i> Glosarium</button>
                 </header>
                 <div class="card-body stack">
                   <label class="field">Tipe sekuens
@@ -491,12 +491,10 @@
                     <textarea id="fasta-text" rows="8" spellcheck="false" placeholder=">sp|P04637|P53_HUMAN OS=Homo sapiens GN=TP53&#10;MEEPQSDPSVEPPLSQETFSD...&#10;>sp|Q9TUB2|P53_PIG OS=Sus scrofa GN=TP53&#10;MEESQSELGVEPPLSQETFSDLWKLL..." ></textarea>
                   </label>
                   <div class="controls">
-                    <button class="btn primary" id="fasta-text-submit" type="button"><i data-lucide="plus" aria-hidden="true"></i> Tambahkan FASTA</button>
-                    <button class="btn" id="data-load-demo" type="button">Ke analisis <i data-lucide="arrow-right" aria-hidden="true"></i></button>
-                    <button class="btn" id="glossary-open" type="button"><i data-lucide="circle-help" aria-hidden="true"></i> Glosarium</button>
+                    <button class="btn" id="fasta-text-submit" type="button"><i data-lucide="plus" aria-hidden="true"></i> Tambahkan FASTA</button>
+                    <button class="btn primary" id="data-load-demo" type="button"><i data-lucide="play" aria-hidden="true"></i> Jalankan analisis</button>
                   </div>
                   <p id="data-upload-message" class="inline-message" role="status" hidden></p>
-                  <p class="muted fasta-supported">Berkas FASTA (.fasta, .fa, .faa, .fna, .fas, .txt) · Maks. 5 MiB.</p>
                 </div>
                 <ul id="uploads" class="upload-list card-body" hidden></ul>
               </section>
@@ -510,17 +508,17 @@
             <div class="card-body">
               <div class="sequence-panel">
                 <div class="sequence-panel-head">
-                  <div><h2>Pilih data analisis</h2><p class="muted">Pilih sekuens TP53 dan data yang sudah ditambahkan di halaman Data.</p></div>
-                  <span class="count-pill" id="selection-count">5 dari 5 dipilih</span>
+                  <div><h2>Pilih sekuens</h2><p class="muted">Minimal tiga sekuens per alignment.</p></div>
                 </div>
-                <section class="preset-sequence-picker" aria-labelledby="sequence-picker-title">
-                  <div><h3 id="sequence-picker-title">Pilih sekuens</h3><p class="muted">Minimal tiga sekuens per alignment.</p></div>
-                  <div class="checks" id="sequence-options" aria-label="Pilih sekuens untuk analisis"></div>
-                </section>
+                <div class="checks" id="sequence-options" aria-label="Pilih sekuens untuk analisis"></div>
+                <div class="sequence-legend" aria-label="Keterangan jenis sekuens">
+                  <span><i class="dataset-dot" aria-hidden="true"></i>Dataset TP53</span>
+                  <span><i class="upload-dot" aria-hidden="true"></i>Unggahan</span>
+                </div>
                 <p id="upload-message" class="inline-message" role="status" hidden></p>
                 <div class="sequence-panel-footer">
-                  <span class="muted" id="selection-summary" aria-live="polite">5 protein p53 siap dianalisis.</span>
-                  <button id="run-analysis" type="button" class="btn primary"><i data-lucide="play" aria-hidden="true"></i> Jalankan analisis</button>
+                  <span class="muted" id="selection-summary" aria-live="polite">5 dari 5 sekuens dipilih</span>
+                  <button id="run-analysis-on-page" type="button" class="btn primary"><i data-lucide="rotate-cw" aria-hidden="true"></i> Jalankan ulang</button>
                 </div>
               </div>
             </div>
@@ -532,10 +530,12 @@
           </div>
 
           <section class="card" id="analysis-empty">
-            <div class="empty">
-              <span class="e-ico"><i data-lucide="activity" aria-hidden="true"></i></span>
-              <h3>Belum ada hasil analisis</h3>
-              <p>Pilih sumber data lalu jalankan analisis untuk melihat ringkasan, BLAST, alignment, konservasi, struktur 3D, dan perbandingan triplet.</p>
+            <div class="project-empty analysis-empty-state">
+              <span class="project-empty-icon"><i data-lucide="activity" aria-hidden="true"></i></span>
+              <div>
+                <h3>Belum ada hasil analisis</h3>
+                <p>Pilih sumber data lalu jalankan analisis untuk melihat ringkasan, BLAST, alignment, konservasi, struktur 3D, dan perbandingan triplet.</p>
+              </div>
             </div>
           </section>
 

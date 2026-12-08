@@ -24,15 +24,20 @@ export const methodNames = {
   uploaded: copy('MSA unggahan'),
 };
 
-export let workspace = localStorage.getItem('tp53-workspace');
-if (!workspace) {
-  workspace = crypto.randomUUID();
-  localStorage.setItem('tp53-workspace', workspace);
+function validWorkspaceId(value) {
+  return typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+export let workspace = validWorkspaceId(localStorage.getItem('tp53-workspace'))
+  ? localStorage.getItem('tp53-workspace')
+  : crypto.randomUUID();
+localStorage.setItem('tp53-workspace', workspace);
+
 export function setWorkspaceId(id) {
-  workspace = id;
-  localStorage.setItem('tp53-workspace', id);
+  workspace = validWorkspaceId(id) ? id : crypto.randomUUID();
+  localStorage.setItem('tp53-workspace', workspace);
+  return workspace;
 }
 
 export const state = {
