@@ -11,7 +11,6 @@ import {
   percent,
   message,
   toast,
-  saveBlob,
   focusColumn,
   selectRange,
   classNames,
@@ -22,7 +21,7 @@ import {
 } from './store.js';
 import { initAlignment, renderAlignment, speciesLabel, speciesName } from './alignment.js?v=3';
 import { drawChart as drawConservationChart, initConservation, renderConservation } from './conservation.js?v=2';
-import { initHero, initStructure, renderStructure, structureSnapshot, updateStructureSelection } from './structure.js?v=3';
+import { initHero, initStructure, renderStructure, updateStructureSelection } from './structure.js?v=3';
 
 let presets = [];
 let uploads = [];
@@ -77,7 +76,6 @@ const pageCopy = {
   projects: ['Proyek', 'Setiap proyek menyimpan dataset dan analisis secara terpisah.'],
   data: ['Data', 'Kelola data penelitian, jalankan analisis, dan simpan temuan dalam satu proyek.'],
   analysis: ['Analisis', 'Bandingkan protein p53: alignment, BLAST, konservasi, struktur, dan triplet.'],
-  report: ['Laporan', 'Ringkasan temuan dan ekspor hasil analisis yang dipilih.'],
 };
 
 function activeProject() {
@@ -285,7 +283,7 @@ async function activateProject(projectId) {
 
 function syncProjectNavigation() {
   const canOpenProjectPages = Boolean(activeProject() || demoMode);
-  document.querySelectorAll('.rail-btn[data-page="data"], .rail-btn[data-page="analysis"], .rail-btn[data-page="report"]').forEach((button) => {
+  document.querySelectorAll('.rail-btn[data-page="data"], .rail-btn[data-page="analysis"]').forEach((button) => {
     button.disabled = !canOpenProjectPages;
     button.setAttribute('aria-disabled', String(!canOpenProjectPages));
   });
@@ -293,7 +291,7 @@ function syncProjectNavigation() {
 
 function openPage(name) {
   let page = pageCopy[name] ? name : 'start';
-  if (['data', 'analysis', 'report'].includes(page) && !activeProject() && !demoMode) page = 'start';
+  if (['data', 'analysis'].includes(page) && !activeProject() && !demoMode) page = 'start';
   document.querySelectorAll('.page').forEach((section) => {
     section.hidden = section.id !== `page-${page}`;
   });
@@ -315,13 +313,7 @@ function openPage(name) {
     $('analysis-empty').hidden = has;
     $('analysis-results').hidden = !has;
   }
-  if (page === 'report') {
-    const has = Boolean(state.analysis);
-    $('report-empty').hidden = has;
-    $('report-content').hidden = !has;
-  }
   $('new-analysis').hidden = !(state.analysis && page === 'analysis');
-  $('open-report-btn').hidden = !(state.analysis && page === 'analysis');
   $('edit-project').hidden = page !== 'data' || demoMode || activeProject()?.demoStudy;
   $('projects-new').hidden = page !== 'projects';
   $('projects-delete-all').hidden = page !== 'projects' || !projects.length;
@@ -354,8 +346,6 @@ const legacySections = {
   triplet: 'triplet',
   summary: 'summary',
   ringkasan: 'summary',
-  laporan: 'report',
-  report: 'report',
   projects: 'projects',
 };
 
@@ -363,10 +353,6 @@ function openSection(name) {
   const target = legacySections[name] || name;
   if (target === 'data') {
     openPage('data');
-    return;
-  }
-  if (target === 'report') {
-    openPage('report');
     return;
   }
   if (['start', 'projects'].includes(target)) {
@@ -523,7 +509,6 @@ function setupRail() {
       rail.classList.remove('open');
     }),
   );
-  $('open-report-btn')?.addEventListener('click', () => openPage('report'));
 }
 
 function setupWorkspaceActions() {
@@ -874,7 +859,7 @@ function blastDetails(hit) {
   const details = el(
     'details',
     { class: 'disclosure' },
-    el('summary', {}, `${hit.accession} · ${hit.hsps.length} HSP`, icon('chevron-down')),
+    el('summary', {}, `${hit.accession} · ${hit.hsps.length} HSP`),
     el('p', { class: 'muted' }, hit.definition),
   );
   for (const [index, hsp] of hit.hsps.entries()) {
@@ -1167,29 +1152,11 @@ function renderSummary() {
   );
 }
 
-/* ============================== REPORT ============================== */
-
-function renderReportFacts() {
-  const result = state.analysis;
-  if (!result) return;
-  const created = displayDate(result.analysis.created_at);
-  $('report-facts').replaceChildren(
-    el('div', {}, el('span', {}, copy('Metode')), el('b', {}, methodNames[result.summary.method] || result.summary.method)),
-    el('div', {}, el('span', {}, copy('Sekuens')), el('b', {}, String(result.summary.n_seq))),
-    el('div', {}, el('span', {}, copy('Kolom alignment')), el('b', {}, String(result.summary.aln_length))),
-    el('div', {}, el('span', {}, copy('Dibuat')), el('b', {}, created)),
-    el('div', {}, el('span', {}, 'BLAST'), el('b', {}, result.blast ? copy('{0} query', result.blast.queries.length) : copy('Belum diunggah'))),
-  );
-}
-
 function applyAnalysisState() {
   const has = Boolean(state.analysis);
   $('analysis-empty').hidden = has;
   $('analysis-results').hidden = !has;
   $('new-analysis').hidden = !(has && !$('page-analysis').hidden);
-  $('report-empty').hidden = has;
-  $('report-content').hidden = !has;
-  $('open-report-btn').hidden = !has || $('page-analysis').hidden;
 }
 
 /* ============================== TRIPLET ============================== */
@@ -1337,7 +1304,7 @@ function displayTrio(trio) {
     el(
       'details',
       { class: 'disclosure trio-details' },
-      el('summary', {}, copy('{0} ({1})', title, rows.length), icon('chevron-down')),
+      el('summary', {}, copy('{0} ({1})', title, rows.length)),
       rows.length
         ? el('div', { class: 'table-wrap' }, table(headers, rows))
         : el('p', { class: 'muted' }, copy('Tidak ada posisi untuk kategori ini.')),
@@ -1428,7 +1395,6 @@ async function openAnalysis(id) {
   document.body.classList.add('ready');
   $('blast-upload').disabled = false;
   message('blast-message');
-  message('report-message');
   renderDataset();
   renderBlast(true);
   renderAlignment();
@@ -1438,15 +1404,7 @@ async function openAnalysis(id) {
   renderTripletRanks();
   loadTriplet();
   renderSummary();
-  renderReportFacts();
   applyAnalysisState();
-  $('insights').replaceChildren(...result.insights.map((text) => el('p', {}, serverCopy(text))));
-  $('analysis-warnings').replaceChildren(
-    ...(result.warnings.length
-      ? [el('ul', { class: 'warning-list' }, ...result.warnings.map((text) => el('li', {}, serverCopy(text))))]
-      : []),
-  );
-  setCopy($('report-meta'), copy('{0} · Analisis #{1}', copy(result.analysis.name), id));
 }
 
 function resetAnalysis() {
@@ -1517,42 +1475,6 @@ function setupWorkspaceControls() {
   for (const id of ['blast-query', 'blast-sort', 'blast-filter'])
     $(id).addEventListener('input', () => renderBlast());
   $('triplet-realign').addEventListener('change', loadTriplet);
-  for (const button of document.querySelectorAll('[data-export]'))
-    button.addEventListener('click', async () => {
-      if (!state.analysis) return;
-      const { id } = state.analysis.analysis;
-      const format = button.dataset.export;
-      try {
-        saveBlob(
-          await api(`/analyses/${id}/export?format=${format}`, { response: 'blob' }),
-          (currentLanguage === 'en' ? 'tp53-analysis-' : 'tp53-analisis-') + id + '.' + format,
-        );
-      } catch (error) {
-        message('report-message', serverCopy(error.message), true);
-      }
-    });
-  $('report-pdf').addEventListener('click', async () => {
-    if (!state.analysis) return;
-    const { id } = state.analysis.analysis;
-    const button = $('report-pdf');
-    button.disabled = true;
-    message('report-message', copy('Menyusun PDF…'));
-    try {
-      const payload = { realign: Boolean(state.trio?.realigned) };
-      if (state.trio)
-        payload.sequence_ids = state.trio.indices.map((index) => state.analysis.sequences[index].id);
-      if ($('include-snapshot').checked) payload.snapshot = await structureSnapshot();
-      saveBlob(
-        await api(`/analyses/${id}/report`, { method: 'POST', body: payload, response: 'blob' }),
-        (currentLanguage === 'en' ? 'tp53-analysis-' : 'tp53-analisis-') + id + '.pdf',
-      );
-      message('report-message', copy('Laporan PDF siap.'));
-    } catch (error) {
-      message('report-message', serverCopy(error.message), true);
-    } finally {
-      button.disabled = false;
-    }
-  });
 }
 
 async function boot() {

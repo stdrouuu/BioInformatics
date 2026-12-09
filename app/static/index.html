@@ -150,26 +150,11 @@
             <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/structure.png" alt="Penampil struktur 3D p53" loading="lazy" /></div>
           </article>
 
-          <article class="feature" id="f-report">
-            <div class="feature-copy">
-              <h2>Perbandingan triplet &amp; laporan</h2>
-              <p>
-                Pilih tiga sekuens untuk membandingkan kolom identik, gap, dan pasangan terdekat. Ringkasan metode,
-                grafik, tabel, dan catatan temuan terkumpul menjadi laporan yang dapat diunduh.
-              </p>
-              <ul>
-                <li><i data-lucide="check" aria-hidden="true"></i>Triplet Explorer dengan peringkat kombinasi</li>
-                <li><i data-lucide="check" aria-hidden="true"></i>Ekspor PDF, CSV, aligned FASTA, dan JSON</li>
-                <li><i data-lucide="check" aria-hidden="true"></i>Hasil analisis dapat diekspor ke beberapa format</li>
-              </ul>
-              <button type="button" class="feature-link" data-goto="report">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
-            </div>
-            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/triplet.png" alt="Perbandingan triplet dan ringkasan laporan" loading="lazy" /></div>
-          </article>
+
         </section>
 
         <section class="wrap steps" id="cara">
-          <h2>Dari berkas FASTA hingga laporan</h2>
+          <h2>Dari berkas FASTA hingga analisis</h2>
           <ol class="steps-grid" role="list">
             <li class="step">
               <span class="step-ico"><i data-lucide="upload" aria-hidden="true"></i></span>
@@ -185,11 +170,6 @@
               <span class="step-ico"><i data-lucide="activity" aria-hidden="true"></i></span>
               <h3>Jalankan analisis</h3>
               <p>FAMSA, MAFFT, atau center-star menyusun alignment. Identitas, konservasi, gap, dan triplet dihitung transparan.</p>
-            </li>
-            <li class="step">
-              <span class="step-ico"><i data-lucide="file-down" aria-hidden="true"></i></span>
-              <h3>Ekspor temuan</h3>
-              <p>Unduh laporan PDF, CSV, aligned FASTA, atau JSON setelah analisis selesai.</p>
             </li>
           </ol>
         </section>
@@ -258,7 +238,7 @@
           <div class="faq-list">
             <details>
               <summary>Apakah saya perlu membuat akun?<i data-lucide="plus" aria-hidden="true"></i></summary>
-              <p>Tidak. Seluruh alur utama terbuka tanpa akun: membuka studi demo, mengunggah data, menjalankan analisis, dan mengekspor hasil.</p>
+              <p>Tidak. Seluruh alur utama terbuka tanpa akun: membuka studi demo, mengunggah data, dan menjalankan analisis.</p>
             </details>
             <details>
               <summary>Di mana data saya disimpan?<i data-lucide="plus" aria-hidden="true"></i></summary>
@@ -388,9 +368,6 @@
         <button class="rail-btn" data-page="analysis" aria-label="Analisis" title="Analisis">
           <i data-lucide="activity" aria-hidden="true"></i><span>Analisis</span>
         </button>
-        <button class="rail-btn" data-page="report" aria-label="Laporan" title="Laporan">
-          <i data-lucide="file-text" aria-hidden="true"></i><span>Laporan</span>
-        </button>
         <span class="rail-sep"></span>
         <button class="rail-btn rail-end" id="rail-back" aria-label="Kembali ke halaman pembuka" title="Kembali ke halaman pembuka">
           <i data-lucide="arrow-left" aria-hidden="true"></i>
@@ -415,9 +392,6 @@
             </button>
             <button class="btn" id="new-analysis" type="button" hidden>
               <i data-lucide="plus" aria-hidden="true"></i> Analisis baru
-            </button>
-            <button class="btn" id="open-report-btn" type="button" hidden>
-              <i data-lucide="file-text" aria-hidden="true"></i> Buka laporan
             </button>
           </div>
         </div>
@@ -784,45 +758,6 @@
           </div>
         </section>
 
-        <!-- REPORT -->
-        <section class="page" id="page-report" hidden>
-          <section class="card" id="report-empty">
-            <div class="project-empty analysis-empty-state">
-              <span class="project-empty-icon"><i data-lucide="file-text" aria-hidden="true"></i></span>
-              <h3>Belum ada laporan</h3>
-              <p>Jalankan analisis terlebih dahulu untuk membuat ringkasan dan mengekspor hasil.</p>
-            </div>
-          </section>
-          <div id="report-content" hidden>
-            <div class="grid-2">
-              <section class="card insight">
-                <header class="card-head">
-                  <div><h2>Apa yang ditunjukkan data?</h2><p>Ringkasan temuan dari alignment yang dipilih.</p></div>
-                </header>
-                <div class="card-body stack">
-                  <div id="insights"></div>
-                  <div id="analysis-warnings"></div>
-                </div>
-              </section>
-              <section class="card">
-                <header class="card-head">
-                  <div><h2>Ekspor hasil</h2><p id="report-meta" class="muted"></p></div>
-                </header>
-                <div class="card-body stack">
-                  <div class="info-rows" id="report-facts"></div>
-                  <div class="report-actions">
-                    <button type="button" class="btn primary" id="report-pdf"><i data-lucide="download" aria-hidden="true"></i> Unduh PDF</button>
-                    <button type="button" class="btn" data-export="csv">CSV</button>
-                    <button type="button" class="btn" data-export="fasta">FASTA</button>
-                    <button type="button" class="btn" data-export="json">JSON</button>
-                  </div>
-                  <label class="snapshot-option"><input id="include-snapshot" type="checkbox" /> Sertakan snapshot struktur 3D</label>
-                  <p class="inline-message" id="report-message" role="status" hidden></p>
-                </div>
-              </section>
-            </div>
-          </div>
-        </section>
       </main>
     </div>
 

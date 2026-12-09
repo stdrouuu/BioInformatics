@@ -52,8 +52,3 @@ CREATE TABLE IF NOT EXISTS triplet_result (
     payload TEXT NOT NULL,
     PRIMARY KEY (analysis_id, cache_key)
 );
-CREATE TABLE IF NOT EXISTS report (
-    analysis_id INTEGER PRIMARY KEY REFERENCES alignment(analysis_id) ON DELETE CASCADE,
-    cache_key TEXT NOT NULL,
-    pdf BLOB NOT NULL
-);

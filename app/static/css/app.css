@@ -327,6 +327,12 @@ tbody tr:hover{background:var(--soft)}
 .sequence-legend .dataset-dot{background:#1F7897}
 .sequence-legend .upload-dot{background:#7b8794}
 .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.conserved-regions .toolbar{align-items:flex-end;gap:12px 16px}
+.conserved-regions .toolbar>label{min-width:0}
+.conserved-regions .toolbar>label:nth-child(1){flex:0 1 190px}
+.conserved-regions .toolbar>label:nth-child(2){flex:0 1 68px}
+.conserved-regions .toolbar>label:nth-child(3){flex:1 1 220px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+.conserved-regions .toolbar>label:nth-child(3) input[type=range]{grid-column:1/-1;width:100%;min-width:0;margin:3px 0 0;accent-color:#267FA0}
 .chart{height:238px;min-width:0}
 .legend-inline{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.76rem}
 .legend-inline span{display:inline-flex;align-items:center;gap:6px}
@@ -369,9 +375,8 @@ tbody tr:hover{background:var(--soft)}
 .hsp p{font-size:.78rem;color:var(--muted)}
 .hsp pre{max-width:min(68vw,760px);overflow:auto;background:#f6f8fc;border:1px solid var(--line);border-radius:9px;font-family:var(--font-mono);font-size:.7rem;line-height:1.5;padding:9px 11px;white-space:pre;color:#33436a}
 details summary::marker{content:""}
-.disclosure:not(.trio-details) summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.disclosure:not(.trio-details) summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s ease}
-.disclosure:not(.trio-details)[open]>summary::after{transform:rotate(225deg)}
+.disclosure:not(.trio-details) summary{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px}
+.disclosure:not(.trio-details) summary::after{content:none}
 
 /* ---------- struktur 3D ---------- */
 .molecule-viewer{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
@@ -1011,7 +1016,11 @@ html{scroll-padding-top:86px}
 .hsp-text{padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;white-space:pre;overflow:auto;font:12px/1.55 Consolas,monospace;color:var(--text);margin:8px 0 0}
 .hsp-gap{color:var(--bad);background:var(--bad-soft);font-weight:700}
 .disclosure{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
-.disclosure summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:600;line-height:1.4;margin-bottom:8px;color:var(--ink)}
+.disclosure summary{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;cursor:pointer;font-weight:600;line-height:1.4;margin-bottom:8px;color:var(--ink)}
+.disclosure summary{list-style:none}
+.disclosure summary::-webkit-details-marker{display:none}
+.disclosure summary::marker{content:""}
+.disclosure summary svg{margin-left:0}
 .disclosure details{margin:5px 0}
 .disclosure summary svg{width:13px;height:13px;flex:none;color:var(--muted);transition:transform .15s ease}
 .disclosure details[open]>summary svg,.disclosure[open]>summary svg{transform:rotate(180deg)}
@@ -1045,7 +1054,10 @@ details summary::marker{content:""}
 .metric-grid .metric{padding:13px 15px}
 .metric strong{display:block;color:var(--ink);font-size:1.35rem;line-height:1.25;letter-spacing:-.03em;overflow-wrap:anywhere;font-weight:600}
 .conservation-chart{height:375px;width:100%;min-width:0}
-.chart-options{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:.8rem;padding:5px 1px 0;flex-wrap:wrap}
+.chart-options{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:.8rem;padding:8px 1px 0;flex-wrap:wrap}
+.chart-options label{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin:0;color:var(--text);font-size:.85rem;font-weight:500;line-height:1.35;cursor:pointer}
+.chart-options input[type=checkbox]{flex:none}
+.chart-options .btn{flex:none}
 
 /* ---------- struktur ---------- */
 .model-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.36fr);gap:16px}

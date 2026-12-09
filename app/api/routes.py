@@ -1,4 +1,3 @@
-import hashlib
 import logging
 import sqlite3
 from collections import deque
@@ -9,7 +8,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, Query, Request, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.config import MAX_SEQUENCES, MAX_UPLOAD, PRESET, STATIC
@@ -18,21 +17,12 @@ from app.core.conservation import smooth
 from app.core.errors import AnalysisError
 from app.core.fasta import read_fasta
 from app.core.msa import validate_min_seqs
-from app.core.report import export, generate_pdf, snapshot
 from app.db.database import Database, decode, encode, save_sequence, sequence_record
 from app.db.seed import STRUCTURES
 from app.services.pipeline import FEATURES, SPECIES, input_hash, run_analysis, selected_triplet
 
 router = APIRouter(prefix="/api")
 log = logging.getLogger(__name__)
-
-SOURCES = [
-    *FEATURES["sources"],
-    *({"label": structure["label"], "url": structure["citation"]} for structure in STRUCTURES),
-    {"label": "AlphaFold DB (CC BY 4.0)", "url": "https://alphafold.ebi.ac.uk/entry/P04637"},
-    {"label": "Biopython", "url": "https://biopython.org/"},
-]
-
 
 class Parameters(BaseModel):
     msa_method: Literal["auto", "mafft", "center_star"] = "auto"
@@ -48,12 +38,6 @@ class AnalysisRequest(BaseModel):
 
 class TripletRequest(BaseModel):
     sequence_ids: list[int] = Field(min_length=3, max_length=3)
-    realign: bool = False
-
-
-class ReportRequest(BaseModel):
-    snapshot: str | None = Field(default=None, max_length=4_300_000)
-    sequence_ids: list[int] | None = Field(default=None, min_length=3, max_length=3)
     realign: bool = False
 
 
@@ -551,48 +535,6 @@ def get_structure(name: str, database: Db):
         asset,
         media_type="text/plain" if asset.suffix == ".pdb" else "application/octet-stream",
         headers={"Cache-Control": "public, max-age=86400"},
-    )
-
-
-@router.post("/analyses/{analysis_id}/report", dependencies=Limited)
-def report(analysis_id: int, database: Db, workspace: Workspace, payload: ReportRequest | None = None):
-    payload = payload or ReportRequest()
-    with database.connect() as db:
-        row = analysis_row(db, workspace, analysis_id, ready=True)
-        result, blast = load_result(db, analysis_id), load_blast(db, analysis_id)
-        indices = triplet_indices(result, payload.sequence_ids) if payload.sequence_ids else [0, 1, 2]
-        cache_key = hashlib.sha256(encode([blast, indices, payload.realign, payload.snapshot]).encode()).hexdigest()
-        cached = db.execute(
-            "SELECT pdf FROM report WHERE analysis_id=? AND cache_key=?", (analysis_id, cache_key)
-        ).fetchone()
-    if cached:
-        data = cached["pdf"]
-    else:
-        image = snapshot(payload.snapshot)
-        trio = selected_triplet(result, indices, payload.realign)
-        data = generate_pdf(metadata(row, result), result, blast, trio, image, SOURCES)
-        with database.connect() as db:
-            db.execute(
-                "INSERT OR REPLACE INTO report SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM alignment WHERE analysis_id=?)",
-                (analysis_id, cache_key, data, analysis_id),
-            )
-    return attachment(data, "application/pdf", analysis_id, "pdf")
-
-
-@router.get("/analyses/{analysis_id}/export")
-def download(analysis_id: int, format: Literal["csv", "fasta", "json"], database: Db, workspace: Workspace):
-    with database.connect() as db:
-        analysis_row(db, workspace, analysis_id, ready=True)
-        result, blast = load_result(db, analysis_id), load_blast(db, analysis_id)
-    data, media_type = export(result, blast, format)
-    return attachment(data, media_type, analysis_id, format)
-
-
-def attachment(data, media_type, analysis_id, extension):
-    return Response(
-        data,
-        media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="tp53-analisis-{analysis_id}.{extension}"'},
     )
 
 
