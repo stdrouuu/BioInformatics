@@ -818,6 +818,7 @@ details summary::marker{content:""}
 .mock .bar i{background:#267fa0}
 .steps h2,.spec h2,.faq h2{font-weight:600!important;letter-spacing:-.045em}
 .steps-grid{gap:0;border:1px solid var(--line);background:#fff}
+.landing .steps-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .step{position:relative;gap:12px;min-height:210px;border:0;border-right:1px solid var(--line);border-radius:0;background:#fff;padding:24px}
 .step:last-child{border-right:0}
 .step-ico{width:44px;height:44px;border:7px solid #d5edf0;border-radius:50%;background:#278eab;color:#fff}
@@ -861,9 +862,12 @@ details summary::marker{content:""}
   .landing .ltop .wrap{gap:10px}
   .landing .ltop-actions{margin-left:auto}
   .landing .menu-btn{color:var(--ink);border-color:var(--line)}
-  .steps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .step:nth-child(2){border-right:0}
-  .step:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .landing .steps-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  .landing .steps-grid{grid-template-columns:minmax(0,1fr)}
+  .landing .step{min-height:0;border-right:0;border-bottom:1px solid var(--line)}
+  .landing .step:last-child{border-bottom:0}
 }
 @media(max-width:740px){
   .landing,.landing .ltop{--landing-header:56px}
@@ -1130,7 +1134,6 @@ dialog::backdrop{background:#10233f66}
 .landing .hero-content{animation:landing-rise .5s cubic-bezier(.23,1,.32,1) both}
 .genome-orbit{animation:orbit-in .8s ease .1s backwards}
 @keyframes orbit-in{from{opacity:0}to{opacity:1}}
-.landing .feature-screenshot{aspect-ratio:16/10;object-fit:cover;object-position:top left}
 .hero .hero-secondary svg{width:16px;height:16px}
 .landing .sources .source-logo img{max-width:100%}
 
