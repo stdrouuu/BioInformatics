@@ -18,7 +18,7 @@ export const classNames = {
   gap: 'Gap',
 };
 export const methodNames = {
-  preset: copy('FAMSA (prakomputasi)'),
+  preset: copy('Center-star (prakomputasi)'),
   mafft: 'MAFFT',
   center_star: 'Center-star · BLOSUM62',
   uploaded: copy('MSA unggahan'),

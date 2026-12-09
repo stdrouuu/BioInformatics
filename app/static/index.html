@@ -8,7 +8,7 @@
     <title>Bio53 · Analisis komparatif protein p53</title>
     <link rel="icon" href="/static/icon.webp?v=2" type="image/webp" sizes="128x128" />
     <link rel="icon" href="/static/favicon.webp?v=2" type="image/webp" sizes="64x64" />
-    <link rel="stylesheet" href="/static/css/app.css?v=37" />
+    <link rel="stylesheet" href="/static/css/app.css?v=45" />
     <script defer src="/static/vendor/3Dmol-min.js"></script>
     <script defer src="/static/vendor/plotly.min.js"></script>
     <script async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
@@ -37,7 +37,7 @@
             <span class="landing-brand-name">bio<span>53</span></span>
           </button>
           <nav class="lnav" aria-label="Navigasi landing">
-            <a href="#fitur">Fitur</a><a href="#cara">Cara kerja</a><a href="#metode">Metode &amp; data</a><a href="#faq">FAQ</a>
+            <a href="#fitur">Fitur</a><a href="#cara">Cara kerja</a><a href="#metode">Metode &amp; data</a>
           </nav>
           <div class="ltop-actions">
             <div class="lang-switch" id="landing-language" hidden>
@@ -54,7 +54,7 @@
           </button>
           <div id="landing-menu" class="lmenu" inert>
             <nav aria-label="Menu seluler">
-              <a href="#fitur">Fitur</a><a href="#cara">Cara kerja</a><a href="#metode">Metode &amp; data</a><a href="#faq">FAQ</a>
+              <a href="#fitur">Fitur</a><a href="#cara">Cara kerja</a><a href="#metode">Metode &amp; data</a>
             </nav>
           </div>
         </div>
@@ -97,7 +97,7 @@
             <div class="feature-copy">
               <h2>Alignment &amp; analisis gap</h2>
               <p>
-                Sekuens protein disusun secara lokal dengan FAMSA atau MAFFT, kolom demi kolom. Kolom identik
+                Sekuens protein disejajarkan dengan MAFFT atau Center-star dari Biopython, kolom demi kolom. Kolom identik
                 ditandai hijau, gap ditandai amber, dan setiap kolom dapat diperiksa pada kanvas alignment.
               </p>
               <ul>
@@ -174,95 +174,48 @@
             <li class="step">
               <span class="step-ico"><i data-lucide="activity" aria-hidden="true"></i></span>
               <h3>Jalankan analisis</h3>
-              <p>FAMSA, MAFFT, atau center-star menyusun alignment. Identitas, konservasi, gap, dan triplet dihitung transparan.</p>
+              <p>Jalankan alignment atau gunakan MSA unggahan, lalu tinjau identitas, konservasi, gap, dan perbandingan triplet.</p>
             </li>
           </ol>
         </section>
 
-        <section class="wrap spec" id="metode">
-          <div>
-            <h2>Metode analisis dan asal data</h2>
-            <p>
-              Setiap sekuens membawa sumber, aksesi, dan panjang residu yang tercatat. Alignment bawaan memakai FAMSA
-              prakomputasi; alignment baru memakai MAFFT bila tersedia, dengan center-star Biopython dan BLOSUM62
-              sebagai fallback.
-            </p>
-            <p>
-              1TUP dari RCSB PDB menyediakan koordinat eksperimen inti p53 manusia dan DNA. Model AlphaFold
-              AF-P04637-F1 menampilkan prediksi seluruh protein dengan skor pLDDT pada kolom B-factor.
-            </p>
+        <section class="wrap alignment-methods" id="metode" aria-labelledby="methods-heading">
+          <h2 id="methods-heading">Metode alignment</h2>
+          <div class="method-description">
+            <ul class="method-routes" role="list">
+              <li>
+                <h3>Center-star</h3>
+                <p class="method-tool"><code>Biopython PairwiseAligner · BLOSUM62</code></p>
+                <p>Metode pada demo TP53 dan cadangan saat MAFFT gagal. Setiap pasangan sekuens diberi skor dengan alignment global.</p>
+                <p><strong>Skor substitusi.</strong> BLOSUM62 memberi skor untuk setiap pasangan asam amino.</p>
+                <p><strong>Penalti gap.</strong> Membuka gap bernilai −10 dan memperpanjangnya bernilai −0,5 per posisi tambahan.</p>
+              </li>
+              <li>
+                <h3>MAFFT</h3>
+                <p class="method-tool"><code>MAFFT --amino --auto</code></p>
+                <p>Pilihan pertama untuk alignment baru dalam mode Otomatis. MAFFT memilih strategi alignment berdasarkan data input.</p>
+                <p>Workspace mengirim sekuens sebagai FASTA protein ke MAFFT. Jika program tidak tersedia, gagal, atau melewati batas 60 detik, workspace beralih ke Center-star.</p>
+              </li>
+            </ul>
           </div>
-          <div class="stack" style="gap: 14px">
-            <div class="spec-card">
-              <header><i data-lucide="shield-check" aria-hidden="true"></i> Batas layanan</header>
-              <div class="spec-row">
-                <span class="s-ico"><i data-lucide="layers" aria-hidden="true"></i></span>
-                <span><b>3–20 sekuens</b><small>per analisis alignment</small></span>
-              </div>
-              <div class="spec-row">
-                <span class="s-ico"><i data-lucide="dna" aria-hidden="true"></i></span>
-                <span><b>Maks. 6.000 karakter</b><small>panjang tiap sekuens</small></span>
-              </div>
-              <div class="spec-row">
-                <span class="s-ico"><i data-lucide="grid-2x2" aria-hidden="true"></i></span>
-                <span><b>Maks. 40.000 sel</b><small>ukuran alignment</small></span>
-              </div>
-              <div class="spec-row">
-                <span class="s-ico"><i data-lucide="upload" aria-hidden="true"></i></span>
-                <span><b>Maks. 5 MiB</b><small>ukuran tiap berkas unggahan</small></span>
-              </div>
-              <div class="spec-row">
-                <span class="s-ico"><i data-lucide="hard-drive" aria-hidden="true"></i></span>
-                <span><b>SQLite lokal</b><small>workspace tersimpan per browser</small></span>
-              </div>
+          <div class="method-illustration">
+            <div class="method-engine">
+              <h3><i data-lucide="git-merge" aria-hidden="true"></i><span>Cara kerja Center-star</span></h3>
+              <ol class="method-flow" role="list">
+                <li><span class="method-node"><i data-lucide="grid-2x2" aria-hidden="true"></i></span><span>Skor tiap pasangan</span></li>
+                <li><span class="method-node"><i data-lucide="target" aria-hidden="true"></i></span><span>Pilih sekuens dengan total skor tertinggi</span></li>
+                <li><span class="method-node"><i data-lucide="layers" aria-hidden="true"></i></span><span>Sejajarkan semua sekuens ke pusat</span></li>
+              </ol>
+              <p>Posisi sisipan pada sekuens pusat menjadi acuan untuk menggabungkan hasil pairwise. Pada tiap posisi, workspace mengikuti panjang sisipan terpanjang dan mengisi ruang yang tersisa dengan gap.</p>
             </div>
-            <div class="spec-card">
-              <header><i data-lucide="book-open" aria-hidden="true"></i> Sumber data demo</header>
-              <div class="spec-row">
-                <span class="s-ico"><i data-lucide="dna" aria-hidden="true"></i></span>
-                <span><b>UniProtKB &amp; RefSeq</b><small>Lima protein p53 dengan aksesi dan panjang residu</small></span>
-              </div>
-              <div class="spec-row">
-                <span class="s-ico"><i data-lucide="package" aria-hidden="true"></i></span>
-                <span><b>RCSB PDB 1TUP &amp; AlphaFold</b><small>Struktur inti p53–DNA dan model prediksi penuh</small></span>
-              </div>
-              <div class="spec-row">
-                <span class="s-ico"><i data-lucide="activity" aria-hidden="true"></i></span>
-                <span><b>BLAST+ lokal</b><small>Database lima protein p53 untuk pencarian homolog</small></span>
-              </div>
-              <div class="spec-row">
-                <span class="s-ico"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i></span>
-                <span><b>NCI TP53 Database</b><small>Referensi hotspot mutasi kanker pada domain DBD</small></span>
-              </div>
+            <div class="method-validation">
+              <i data-lucide="check-circle-2" aria-hidden="true"></i>
+              <p><strong>Validasi hasil.</strong> FASTA protein yang sudah sejajar harus memiliki panjang baris yang sama. Untuk setiap metode, workspace memeriksa bahwa residu tanpa gap tetap sama dengan input, lalu membuang kolom yang seluruhnya berisi gap.</p>
             </div>
           </div>
         </section>
 
-        <section class="wrap faq" id="faq">
-          <h2>Pertanyaan umum</h2>
-          <div class="faq-list">
-            <details>
-              <summary>Apakah saya perlu membuat akun?<i data-lucide="plus" aria-hidden="true"></i></summary>
-              <p>Tidak. Seluruh alur utama terbuka tanpa akun: membuka studi demo, mengunggah data, dan menjalankan analisis.</p>
-            </details>
-            <details>
-              <summary>Di mana data saya disimpan?<i data-lucide="plus" aria-hidden="true"></i></summary>
-              <p>Data disimpan pada basis data SQLite lokal di komputer ini dan dikaitkan dengan workspace browser Anda. Tidak ada data yang dikirim ke layanan pihak ketiga.</p>
-            </details>
-            <details>
-              <summary>Format data apa yang diterima?<i data-lucide="plus" aria-hidden="true"></i></summary>
-              <p>FASTA protein, FASTA DNA (diterjemahkan dari ORF terpanjang), aligned FASTA, dan hasil blastp dalam format XML. Setiap berkas divalidasi sebelum disimpan, dengan maksimum 5 MiB per berkas.</p>
-            </details>
-            <details>
-              <summary>Bagaimana alignment dan konservasi dihitung?<i data-lucide="plus" aria-hidden="true"></i></summary>
-              <p>Alignment baru memakai MAFFT bila tersedia, dengan center-star Biopython dan BLOSUM62 sebagai fallback. Konservasi adalah frekuensi residu konsensus; pilihan tanpa gap hanya membagi dengan residu teramati.</p>
-            </details>
-            <details>
-              <summary>Bisakah hasil dipindah ke komputer lain?<i data-lucide="plus" aria-hidden="true"></i></summary>
-              <p>Hasil analisis dapat diunduh sebagai CSV, aligned FASTA, JSON, atau PDF. API REST tersedia di halaman Swagger.</p>
-            </details>
-          </div>
-        </section>
+
       </main>
 
       <div class="sources">

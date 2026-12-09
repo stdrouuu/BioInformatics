@@ -710,7 +710,6 @@ function renderDataset() {
         'div',
         {},
         origin,
-        seq.reviewed === false ? el('span', { class: 'unreviewed' }, 'Unreviewed') : null,
       ),
       `${seq.length} ${seq.molecule === 'dna' ? 'nt' : 'aa'}${seq.protein_length ? ` → ${seq.protein_length} aa` : ''}`,
       summary,

@@ -61,7 +61,11 @@ def run_analysis(sequences, mode, options, uploaded=None):
     if mode == "preset" and options["msa_method"] == "auto" and uploaded is None:
         preset_path = PRESET / "tp53_5species.msa.fasta"
         if preset_path.exists():
-            by_id = {record.id.split("|")[0]: str(record.seq) for record in SeqIO.parse(preset_path, "fasta")}
+            by_id = {}
+            for record in SeqIO.parse(preset_path, "fasta"):
+                fields = record.id.split("|")
+                accession = fields[1] if fields[0] in {"sp", "tr"} and len(fields) == 3 else fields[0]
+                by_id[accession] = str(record.seq)
             if all(seq["accession"] in by_id for seq in sequences):
                 uploaded = [by_id[seq["accession"]] for seq in sequences]
                 precomputed = True
