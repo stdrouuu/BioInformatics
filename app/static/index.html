@@ -9,11 +9,11 @@
     <link rel="icon" href="/static/icon.svg?v=2" type="image/svg+xml" sizes="any" />
     <link rel="shortcut icon" href="/static/favicon.ico?v=2" />
     <link rel="icon" href="/static/favicon.png?v=2" type="image/png" sizes="64x64" />
-    <link rel="stylesheet" href="/static/css/app.css?v=34" />
+    <link rel="stylesheet" href="/static/css/app.css?v=37" />
     <script defer src="/static/vendor/3Dmol-min.js"></script>
     <script defer src="/static/vendor/plotly.min.js"></script>
     <script async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
-    <script type="module" src="/static/js/main.js?v=35"></script>
+    <script type="module" src="/static/js/main.js?v=38"></script>
   </head>
   <body>
     <a class="skip" href="#landing-content">Lewati ke konten</a>
@@ -432,7 +432,7 @@
             <div class="card-body start-actions">
               <button class="start-action start-action-demo demo-button" id="start-demo" type="button">
                 <span class="start-icon"><i data-lucide="flask-conical" aria-hidden="true"></i></span>
-                <strong>Coba studi demo TP53</strong>
+                <strong>Coba Studi Demo TP53</strong>
                 <small>Lima protein p53, hasil alignment yang sudah dihitung</small>
               </button>
               <button class="start-action" id="start-new" type="button">
@@ -752,6 +752,7 @@
                       </label>
                       <label id="dna-toggle-label"><input type="checkbox" id="dna-toggle" checked /> Tampilkan DNA</label>
                       <div id="model-legend" class="model-legend"></div>
+                      <p id="structure-selection" class="model-legend" role="status"></p>
                       <a id="structure-source" href="https://www.rcsb.org/structure/1TUP" target="_blank" rel="noreferrer">Sumber struktur ↗</a>
                       <div class="controls">
                         <button class="btn sm" type="button" id="structure-reset">Reset kamera</button>
@@ -774,7 +775,7 @@
                   <p id="triplet-message" class="inline-message" role="status" hidden></p>
                   <div id="triplet-body"></div>
                   <details class="disclosure">
-                    <summary>Peringkat kombinasi</summary>
+                    <summary>Peringkat kombinasi <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
                     <div id="triplet-ranking" class="table-wrap"></div>
                   </details>
                 </div>

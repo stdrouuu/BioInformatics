@@ -17,6 +17,50 @@ let model;
 let revision = 0;
 let rendering;
 let initialView;
+let previewIdentity;
+const conservationScale = [
+  [0.6, [50, 101, 180]],
+  [0.8, [123, 205, 226]],
+  [0.95, [255, 204, 130]],
+  [1, [236, 106, 130]],
+];
+
+function residueIdentity(mark) {
+  return previewIdentity ? previewIdentity.get(mark.col) : mark.identity;
+}
+
+export function updateStructureSelection(sequenceIds) {
+  const analysis = state.analysis;
+  if (!analysis) return;
+  const selected = new Set(sequenceIds);
+  const rows = analysis.rows.filter((_, index) => selected.has(analysis.sequences[index].id));
+  previewIdentity = null;
+  if (rows.length !== selected.size) {
+    setCopy($('structure-selection'), copy('Jalankan ulang untuk memasukkan sekuens yang belum ada di alignment.'));
+  } else if (!rows.length) {
+    setCopy($('structure-selection'), copy('Centang sekuens untuk melihat konservasi pilihan.'));
+    previewIdentity = new Map();
+  } else if (rows.length === analysis.rows.length) {
+    setCopy($('structure-selection'), copy('Konservasi dari {0} sekuens dalam alignment.', rows.length));
+  } else {
+    previewIdentity = new Map();
+    for (const { col } of analysis.columns) {
+      const counts = new Map();
+      let mostFrequent = 0;
+      for (const row of rows) {
+        const residue = row[col - 1];
+        if (residue === '-') continue;
+        const count = (counts.get(residue) ?? 0) + 1;
+        counts.set(residue, count);
+        mostFrequent = Math.max(mostFrequent, count);
+      }
+      previewIdentity.set(col, mostFrequent / rows.length);
+    }
+    setCopy($('structure-selection'), copy('Pratinjau konservasi dari {0} sekuens yang dicentang.', rows.length));
+  }
+  if (rows.length === selected.size) $('structure-color').value = 'conservation';
+  styleStructure();
+}
 
 function loadCoordinates(name) {
   if (!structureData.has(name)) {
@@ -60,10 +104,13 @@ export async function initHero() {
 
 function identityColor(value) {
   if (value == null) return '#8d97aa';
-  const low = [128, 184, 237];
-  const high = [238, 98, 132];
+  const score = Math.max(0.6, Math.min(1, value));
+  const upper = conservationScale.findIndex(([threshold], i) => i > 0 && score <= threshold);
+  const [start, low] = conservationScale[upper - 1];
+  const [end, high] = conservationScale[upper];
+  const fraction = (score - start) / (end - start);
   const rgb = low.map((channel, i) =>
-    Math.round(channel + (high[i] - channel) * value)
+    Math.round(channel + (high[i] - channel) * fraction)
       .toString(16)
       .padStart(2, '0'),
   );
@@ -73,7 +120,7 @@ function identityColor(value) {
 function description(residue) {
   const mark = state.analysis?.annotations.structure_map[residue];
   const parts = [copy('Residu {0}', residue)];
-  if (mark) parts.push(copy('Kolom {0} · Identitas {1}', mark.col, percent(mark.identity)));
+  if (mark) parts.push(copy('Kolom {0} · Identitas {1}', mark.col, percent(residueIdentity(mark))));
   if (mark?.is_hotspot && state.hotspots) parts.push(copy('Hotspot kanker'));
   if (!model?.selectedAtoms({ chain: structure?.chain, resi: residue, atom: 'CA' }).length) {
     parts.push(copy('Di luar koordinat model'));
@@ -117,17 +164,18 @@ function styleStructure() {
     if (mode === 'domain') return domainColors[mark?.domain] || '#919cb8';
     if (mode === 'plddt')
       return atom.b > 90 ? '#4576e9' : atom.b > 70 ? '#69b4ec' : atom.b > 50 ? '#f6d867' : '#e18b46';
-    return identityColor(mark?.identity);
+    return identityColor(mark ? residueIdentity(mark) : null);
   };
   viewer.removeAllSurfaces();
   model.setStyle({}, {});
   const protein = { chain: structure.chain, hetflag: false };
+  model.setColorByFunction(protein, (atom) => Number.parseInt(colorfunc(atom).slice(1), 16));
   if (style === 'surface') {
-    model.setStyle(protein, { cartoon: { colorfunc } });
-    rendering = viewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.78, colorfunc }, protein);
+    model.setStyle(protein, { cartoon: {} });
+    rendering = viewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.78 }, protein);
   } else {
     rendering = null;
-    model.setStyle(protein, { [style]: { colorfunc, radius: 0.19 } });
+    model.setStyle(protein, { [style]: { radius: 0.19 } });
   }
   const dna = $('dna-toggle').checked ? structure.dna_chains : [];
   if (dna.length) model.setStyle({ chain: dna }, { stick: { color: '#b7a8f7', radius: 0.16 } });
@@ -143,7 +191,7 @@ function styleStructure() {
   if (mode === 'conservation') {
     legend.replaceChildren(
       el('div', { class: 'model-scale' }),
-      el('div', { class: 'between' }, el('span', {}, copy('0% identitas')), el('span', {}, '100%')),
+      el('div', { class: 'between' }, el('span', {}, copy('≤ 60% identitas')), el('span', {}, '100%')),
     );
   } else {
     const keys =
@@ -212,10 +260,12 @@ async function loadStructure() {
 }
 
 export async function renderStructure() {
+  previewIdentity = null;
+  setCopy($('structure-selection'), copy('Konservasi dari {0} sekuens dalam alignment.', state.analysis.summary.n_seq));
   try {
     if (!structures.length) {
       structures = await api('/structures');
-      structures.sort((a, b) => Number(a.kind === 'alphafold') - Number(b.kind === 'alphafold'));
+      structures.sort((a, b) => Number(b.kind === 'alphafold') - Number(a.kind === 'alphafold'));
       $('structure-choice').replaceChildren(
         ...structures.map((item) => el('option', { value: item.name }, copy(item.label))),
       );

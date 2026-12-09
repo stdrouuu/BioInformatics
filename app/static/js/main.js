@@ -22,7 +22,7 @@ import {
 } from './store.js';
 import { initAlignment, renderAlignment, speciesLabel, speciesName } from './alignment.js?v=3';
 import { drawChart as drawConservationChart, initConservation, renderConservation } from './conservation.js?v=2';
-import { initHero, initStructure, renderStructure, structureSnapshot } from './structure.js';
+import { initHero, initStructure, renderStructure, structureSnapshot, updateStructureSelection } from './structure.js?v=3';
 
 let presets = [];
 let uploads = [];
@@ -152,27 +152,23 @@ function renderProjects() {
       { type: 'button', class: 'project-open' },
       el('span', { class: 'project-folder' }, icon('folder')),
       el('span', { class: 'project-info' },
-        el('span', { class: 'project-title-line' }, el('strong', {}, projectName(project))),
-        el('small', {}, `Dibuat ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(project.createdAt || Date.now()))}`),
+        el('span', { class: 'project-title-line' },
+          el('strong', {}, projectName(project)),
+          ...(project.demoStudy ? [el('span', { class: 'demo-study-label' }, copy('Studi demo'))] : []),
+        ),
+        el('small', {}, copy('Dibuat {0}', displayDate(project.createdAt || Date.now()))),
       ),
       icon('chevron-right'),
     );
-    const row = el('div', { class: 'project-row' }, open);
-    row.addEventListener('click', (event) => {
-      if (event.target.closest('.project-delete')) return;
-      void activateProject(project.id);
-    });
+    open.addEventListener('click', () => void activateProject(project.id));
     const remove = el('button', {
       type: 'button',
-      class: 'icon-button project-delete',
+      class: 'btn danger project-delete',
       'aria-label': copy('Hapus proyek {0}', projectName(project)),
       title: copy('Hapus proyek {0}', projectName(project)),
-    }, icon('trash'));
-    remove.addEventListener('click', (event) => {
-      event.stopPropagation();
-      void deleteProject(project.id);
-    });
-    row.append(remove);
+    }, icon('trash-2'));
+    remove.addEventListener('click', () => void deleteProject(project.id));
+    const row = el('div', { class: 'project-row' }, open, remove);
     return row;
   }));
   refreshIcons(list);
@@ -646,6 +642,7 @@ function updateSequenceSelection(sequence, checked) {
     label.classList.toggle('on', checked);
   });
   syncRunButton();
+  updateStructureSelection(selectedAvailableIds());
 }
 
 function selectedAvailableIds() {
@@ -707,7 +704,7 @@ function renderDataset() {
     const speciesText = species.querySelector('.species-text');
     const commonName = speciesText.querySelector('strong');
     const organism = speciesText.querySelector('em');
-    const demoLabel = isDemoSequence ? el('span', { class: 'demo-study-label' }, copy('Demo study')) : null;
+    const demoLabel = isDemoSequence ? el('span', { class: 'demo-study-label' }, copy('Studi demo')) : null;
     speciesText.replaceChildren(
       ...[el('span', { class: 'dataset-species-name' }, commonName, demoLabel), organism].filter(Boolean),
     );
@@ -876,7 +873,7 @@ function blastDetails(hit) {
   const details = el(
     'details',
     { class: 'disclosure' },
-    el('summary', {}, `${hit.accession} · ${hit.hsps.length} HSP`),
+    el('summary', {}, `${hit.accession} · ${hit.hsps.length} HSP`, icon('chevron-down')),
     el('p', { class: 'muted' }, hit.definition),
   );
   for (const [index, hsp] of hit.hsps.entries()) {
@@ -900,6 +897,7 @@ function blastDetails(hit) {
           'summary',
           {},
           `HSP ${index + 1} · Query ${hsp.query_from}–${hsp.query_to} · Hit ${hsp.hit_from}–${hsp.hit_to}`,
+          icon('chevron-down'),
         ),
         el(
           'p',
@@ -1338,7 +1336,7 @@ function displayTrio(trio) {
     el(
       'details',
       { class: 'disclosure trio-details' },
-      el('summary', {}, copy('{0} ({1})', title, rows.length)),
+      el('summary', {}, copy('{0} ({1})', title, rows.length), icon('chevron-down')),
       rows.length
         ? el('div', { class: 'table-wrap' }, table(headers, rows))
         : el('p', { class: 'muted' }, copy('Tidak ada posisi untuk kategori ini.')),
