@@ -41,7 +41,7 @@
             <a href="#fitur">Fitur</a><a href="#cara">Cara kerja</a><a href="#metode">Metode &amp; data</a><a href="#faq">FAQ</a>
           </nav>
           <div class="ltop-actions">
-            <div class="lang-switch" id="landing-language">
+            <div class="lang-switch" id="landing-language" hidden>
               <button class="lang-trigger" id="landing-lang-trigger" type="button" aria-label="Pilih bahasa" aria-expanded="false" aria-haspopup="true"><i data-lucide="globe" aria-hidden="true"></i></button>
               <div class="lang-menu" id="landing-lang-menu" hidden>
                 <button class="lang-option" type="button" data-language="id">Indonesia</button>
@@ -343,7 +343,7 @@
           <span>Ruang kerja</span><span aria-hidden="true">/</span><strong id="breadcrumb-page">Mulai dari sini</strong>
         </div>
         <div class="top-right">
-          <div class="lang-switch" id="workspace-language">
+          <div class="lang-switch" id="workspace-language" hidden>
             <button class="lang-trigger" id="workspace-lang-trigger" type="button" aria-label="Pilih bahasa" aria-expanded="false" aria-haspopup="true"><i data-lucide="globe" aria-hidden="true"></i></button>
             <div class="lang-menu" id="workspace-lang-menu" hidden>
               <button class="lang-option" type="button" data-language="id">Indonesia</button>
@@ -828,8 +828,8 @@
 
     <dialog id="glossary-dialog" class="glossary" aria-labelledby="glossary-title">
       <div class="dialog-head">
-        <div><h2 id="glossary-title">Glosarium</h2><p class="muted">Istilah yang dipakai di ruang kerja.</p></div>
-        <form method="dialog"><button class="icon-btn" aria-label="Tutup glosarium"><i data-lucide="x" aria-hidden="true"></i></button></form>
+        <div><h2 id="glossary-title"><i data-lucide="circle-help" aria-hidden="true"></i> Glossary</h2><p class="muted">Terms used in the workspace.</p></div>
+        <form method="dialog"><button class="icon-btn" aria-label="Close glossary"><i data-lucide="x" aria-hidden="true"></i></button></form>
       </div>
       <dl>
         <dt>MSA</dt>
@@ -845,7 +845,6 @@
         <dt>pLDDT</dt>
         <dd>Skor keyakinan lokal model AlphaFold, dari 0 sampai 100.</dd>
       </dl>
-      <form method="dialog"><button class="btn">Tutup</button></form>
     </dialog>
 
     <dialog id="project-dialog" class="project-dialog" aria-labelledby="project-dialog-title">

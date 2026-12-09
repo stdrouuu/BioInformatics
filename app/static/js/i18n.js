@@ -1,7 +1,7 @@
 import { english, serverEnglish } from './translations.js';
 
 const languageKey = 'bio53-language';
-export let currentLanguage = localStorage.getItem(languageKey) === 'en' ? 'en' : 'id';
+export let currentLanguage = 'en';
 export const languageEvents = new EventTarget();
 
 const textBindings = new WeakMap();

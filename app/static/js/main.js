@@ -704,9 +704,9 @@ function renderDataset() {
     const speciesText = species.querySelector('.species-text');
     const commonName = speciesText.querySelector('strong');
     const organism = speciesText.querySelector('em');
-    const demoLabel = isDemoSequence ? el('span', { class: 'demo-study-label' }, copy('Studi demo')) : null;
+    const sourceLabel = el('span', { class: `demo-study-label${isDemoSequence ? '' : ' upload-source-label'}` }, copy(isDemoSequence ? 'Studi demo' : 'Unggahan'));
     speciesText.replaceChildren(
-      ...[el('span', { class: 'dataset-species-name' }, commonName, demoLabel), organism].filter(Boolean),
+      el('span', { class: 'dataset-species-name' }, commonName), organism,
     );
     const sourceUrl = seq.url || accessionUrl(seq.accession);
     const origin = sourceUrl
@@ -720,6 +720,7 @@ function renderDataset() {
     );
     return [
       species,
+      el('span', { class: 'dataset-source-label' }, sourceLabel),
       el(
         'div',
         {},
@@ -732,7 +733,7 @@ function renderDataset() {
   });
   $('dataset-table').replaceChildren(
     shown.length
-      ? table([copy('Spesies / sekuens'), 'Accession', copy('Panjang'), copy('Ringkasan')], rows)
+      ? table([copy('Spesies / sekuens'), copy('Sumber'), 'Accession', copy('Panjang'), copy('Ringkasan')], rows)
       : el('p', { class: 'muted padded' }, copy('Dataset tidak tersedia.')),
   );
   setCopy($('dataset-title'), copy('Sekuens tersedia'));
@@ -765,7 +766,7 @@ function renderUploads() {
         el(
           'span',
           { title: sequenceInfo(seq) },
-          `${seq.label} · ${seq.length} ${seq.molecule === 'dna' ? 'nt' : 'aa'}`,
+          `${translate(speciesLabel(seq))} · ${seq.accession} · ${seq.length} ${seq.molecule === 'dna' ? 'nt' : 'aa'}`,
         ),
         remove,
       );
