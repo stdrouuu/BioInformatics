@@ -40,7 +40,7 @@ def create_app(db_path=DB_PATH):
             title="Bio53",
             swagger_js_url="/static/vendor/swagger-ui-bundle.js",
             swagger_css_url="/static/vendor/swagger-ui.css",
-            swagger_favicon_url="/static/icon.svg",
+            swagger_favicon_url="/static/icon.webp",
         )
 
     @application.middleware("http")

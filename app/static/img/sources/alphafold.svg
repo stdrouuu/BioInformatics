@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 80" role="img" aria-label="AlphaFold DB">
-  <text x="0" y="52" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="46" font-weight="650" fill="#40506a" letter-spacing="-1">AlphaFold</text>
-  <text x="266" y="52" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="30" font-weight="500" fill="#7a879c">DB</text>
-  <rect x="2" y="64" width="330" height="4" rx="2" fill="#55b88b" opacity=".8"/>
-</svg>
