@@ -21,7 +21,7 @@ import {
 } from './store.js';
 import { initAlignment, renderAlignment, speciesLabel, speciesName } from './alignment.js?v=3';
 import { drawChart as drawConservationChart, initConservation, renderConservation } from './conservation.js?v=2';
-import { initHero, initStructure, renderStructure, updateStructureSelection } from './structure.js?v=3';
+import { initHero, initStructure, renderStructure, updateStructureSelection } from './structure.js?v=6';
 
 let presets = [];
 let uploads = [];
@@ -693,6 +693,13 @@ function renderDataset() {
     speciesText.replaceChildren(
       el('span', { class: 'dataset-species-name' }, commonName), organism,
     );
+    if (!demoMode && activeProject()) {
+      const checkbox = el('input', { type: 'checkbox' });
+      checkbox.checked = selectedSequenceIds.has(seq.id);
+      checkbox.addEventListener('change', () => updateSequenceSelection(seq, checkbox.checked));
+      const label = el('label', { class: 'dataset-sequence-choice', 'data-sequence-id': seq.id }, checkbox, speciesText);
+      species.replaceChildren(label);
+    }
     const sourceUrl = seq.url || accessionUrl(seq.accession);
     const origin = sourceUrl
       ? el('a', { href: sourceUrl, target: '_blank', rel: 'noreferrer', class: 'mono accession-link', 'aria-label': `${seq.accession} (membuka situs eksternal)` }, seq.accession, el('i', { 'data-lucide': 'arrow-up-right', 'aria-hidden': 'true' }))
@@ -855,10 +862,10 @@ function blastSegment(text) {
 }
 
 function blastDetails(hit) {
-  const details = el(
-    'details',
-    { class: 'disclosure' },
-    el('summary', {}, `${hit.accession} · ${hit.hsps.length} HSP`),
+  const section = el(
+    'section',
+    { class: 'analysis-detail' },
+    el('h3', {}, `${hit.accession} · ${hit.hsps.length} HSP`),
     el('p', { class: 'muted' }, hit.definition),
   );
   for (const [index, hsp] of hit.hsps.entries()) {
@@ -874,15 +881,14 @@ function blastDetails(hit) {
         '\n\n',
       );
     }
-    details.append(
+    section.append(
       el(
-        'details',
-        {},
+        'section',
+        { class: 'analysis-detail' },
         el(
-          'summary',
+          'h4',
           {},
           `HSP ${index + 1} · Query ${hsp.query_from}–${hsp.query_to} · Hit ${hsp.hit_from}–${hsp.hit_to}`,
-          icon('chevron-down'),
         ),
         el(
           'p',
@@ -893,7 +899,7 @@ function blastDetails(hit) {
       ),
     );
   }
-  return details;
+  return section;
 }
 
 function renderBlast(reset = false) {
@@ -1003,7 +1009,7 @@ function metricCard(title, value, detail, iconName) {
   );
 }
 
-function renderSummaryPairs(result) {
+function renderPairIdentities(result) {
   const pairs = [];
   result.identity_matrix.forEach((row, a) => {
     row.forEach((pair, b) => {
@@ -1012,8 +1018,7 @@ function renderSummaryPairs(result) {
   });
   pairs.sort((left, right) => (right.identity ?? 0) - (left.identity ?? 0));
   const label = (index) => result.sequences[index] ? sequenceLabel(result.sequences[index]) : copy('Sekuens {0}', index + 1);
-  const top = pairs[0];
-  if (!top) {
+  if (!pairs.length) {
     $('summary-pairs').replaceChildren();
     return;
   }
@@ -1022,15 +1027,26 @@ function renderSummaryPairs(result) {
     { type: 'button', class: 'btn-link', style: 'justify-self:start;background:none;border:0;padding:4px 0;color:var(--accent);font:600 .86rem/1.2 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px' },
     copy('Buka alignment →'),
   );
-  openBtn.addEventListener('click', () => openTab('alignment'));
+  openBtn.addEventListener('click', () => {
+    openTab('alignment');
+    const card = $('alignment-matrix-card');
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: 'start' });
+  });
   $('summary-pairs').replaceChildren(
     el(
       'div',
-      { class: 'pair-summary' },
-      el('div', { class: 'pair-head' }, el('span', {}, copy('{0} ↔ {1}', label(top.a), label(top.b)))),
-      el('b', { style: 'font-size:1.35rem;color:var(--accent);line-height:1.1' }, percent(top.identity)),
-      el('div', { class: 'pair-track', style: 'height:7px' }, el('i', { class: 'pair-fill', style: `width:${(top.identity ?? 0) * 100}%` })),
-      el('small', {}, copy('Identitas sepanjang pasangan {0}', percent(top.alignment))),
+      { class: 'pair-identity-grid' },
+      ...pairs.slice(0, 3).map(({ a, b, identity, alignment }) =>
+        el(
+          'div',
+          { class: 'pair-summary' },
+          el('div', { class: 'pair-head' }, el('span', {}, copy('{0} ↔ {1}', label(a), label(b)))),
+          el('b', {}, percent(identity)),
+          el('div', { class: 'pair-track' }, el('i', { class: 'pair-fill', style: `width:${(identity ?? 0) * 100}%` })),
+          el('small', {}, copy('Identitas sepanjang pasangan {0}', percent(alignment))),
+        ),
+      ),
     ),
     openBtn,
   );
@@ -1106,30 +1122,6 @@ function renderSummaryWindows(threshold = 0.8) {
   );
 }
 
-function renderSummaryMatrix(result) {
-  $('summary-matrix').replaceChildren(
-    table(
-      [copy('Sekuens'), ...result.sequences.map(sequenceLabel)],
-      result.identity_matrix.map((values, row) => [
-        sequenceLabel(result.sequences[row]),
-        ...values.map((pair) =>
-          el(
-            'span',
-            {
-              class: `heat${pair.identity > 0.94 ? ' dark-text' : ''}`,
-              style: `--strength:${225 - pair.identity * 180}%`,
-              title: copy('Identitas seluruh kolom pasangan {0} · Kemiripan {1}', percent(pair.identity_alignment), percent(pair.similarity)),
-            },
-            percent(pair.identity),
-          ),
-        ),
-      ]),
-      'matrix',
-    ),
-    el('div', { class: 'matrix-legend' }, copy('Rendah'), el('span', { class: 'matrix-gradient', 'aria-hidden': 'true' }), copy('Tinggi')),
-  );
-}
-
 function renderSummary() {
   const result = state.analysis;
   if (!result) return;
@@ -1142,10 +1134,9 @@ function renderSummary() {
     metricCard(copy('Identitas DBD'), percent(summary.mean_identity_dbd), copy('Domain pengikat DNA'), 'activity'),
   );
   refreshIcons($('summary-metrics'));
-  renderSummaryPairs(result);
+  renderPairIdentities(result);
   renderSummaryDonut(result);
   renderSummaryWindows(Number(document.querySelector('[data-summary-threshold][aria-pressed="true"]')?.dataset.summaryThreshold || 0.8));
-  renderSummaryMatrix(result);
   $('summary-insights').replaceChildren(
     ...result.insights.map((text) => el('p', { class: 'muted' }, serverCopy(text))),
   );
@@ -1299,13 +1290,13 @@ function displayTrio(trio) {
     classNames[row.class],
     row.hotspot ? 'Hotspot' : row.dbd ? 'DBD' : '—',
   ]);
-  const details = (title, headers, rows) =>
+  const comparisonSection = (title, headers, rows) =>
     el(
-      'details',
-      { class: 'disclosure trio-details' },
-      el('summary', {}, copy('{0} ({1})', title, rows.length)),
+      'section',
+      { class: 'analysis-detail' },
+      el('h3', {}, copy('{0} ({1})', title, rows.length)),
       rows.length
-        ? el('div', { class: 'table-wrap' }, table(headers, rows))
+        ? el('div', { class: 'table-wrap bounded' }, table(headers, rows))
         : el('p', { class: 'muted' }, copy('Tidak ada posisi untuk kategori ini.')),
     );
   $('triplet-body').replaceChildren(
@@ -1344,9 +1335,9 @@ function displayTrio(trio) {
         pairs,
       ),
     ),
-    details(copy('Rentang identik bertiga'), [copy('Kolom triplet'), ...labels], ranges),
-    details(copy('Segmen gap'), [copy('Sekuens'), copy('Kolom triplet'), copy('Panjang'), copy('Setelah residu'), copy('Letak')], gapRows),
-    details(copy('Posisi berbeda'), [copy('Kolom MSA global'), ...labels, 'Status', copy('Wilayah')], differences),
+    comparisonSection(copy('Rentang identik bertiga'), [copy('Kolom triplet'), ...labels], ranges),
+    comparisonSection(copy('Segmen gap'), [copy('Sekuens'), copy('Kolom triplet'), copy('Panjang'), copy('Setelah residu'), copy('Letak')], gapRows),
+    comparisonSection(copy('Posisi berbeda'), [copy('Kolom MSA global'), ...labels, 'Status', copy('Wilayah')], differences),
   );
 }
 
@@ -1417,7 +1408,6 @@ function resetAnalysis() {
   $('summary-metrics').replaceChildren();
   $('summary-pairs').replaceChildren();
   $('summary-windows').replaceChildren();
-  $('summary-matrix').replaceChildren();
   $('summary-insights').replaceChildren();
   renderDataset();
   applyAnalysisState();

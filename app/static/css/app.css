@@ -375,8 +375,7 @@ tbody tr:hover{background:var(--soft)}
 .hsp p{font-size:.78rem;color:var(--muted)}
 .hsp pre{max-width:min(68vw,760px);overflow:auto;background:#f6f8fc;border:1px solid var(--line);border-radius:9px;font-family:var(--font-mono);font-size:.7rem;line-height:1.5;padding:9px 11px;white-space:pre;color:#33436a}
 details summary::marker{content:""}
-.disclosure:not(.trio-details) summary{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px}
-.disclosure:not(.trio-details) summary::after{content:none}
+.disclosure summary::after{content:none}
 
 /* ---------- struktur 3D ---------- */
 .molecule-viewer{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
@@ -950,6 +949,8 @@ html{scroll-padding-top:86px}
 .dataset-check input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
 .dataset-species{display:flex;align-items:flex-start;justify-content:flex-start;gap:0}
 .dataset-species .species-text{display:grid;gap:2px;min-width:0;width:100%}
+.dataset-sequence-choice{display:flex;align-items:flex-start;gap:10px;min-width:0;width:100%;cursor:pointer}
+.dataset-sequence-choice input{flex:none;margin:4px 0 0;accent-color:var(--accent-ink)}
 .dataset-species .species-text strong{font-weight:500}
 .dataset-species .species-text em{font-weight:400}
 .dataset-source-label{min-height:15px;line-height:1}
@@ -1019,7 +1020,8 @@ html{scroll-padding-top:86px}
 .identity-cell .bar b{display:block;height:100%;border-radius:6px;background:#267fa0}
 .hsp-text{padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;white-space:pre;overflow:auto;font:12px/1.55 Consolas,monospace;color:var(--text);margin:8px 0 0}
 .hsp-gap{color:var(--bad);background:var(--bad-soft);font-weight:700}
-.disclosure{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.disclosure,.analysis-detail{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.analysis-detail>:is(h3,h4){font-size:1rem;font-weight:600;line-height:1.4;margin-bottom:8px;color:var(--ink)}
 .disclosure summary{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;cursor:pointer;font-weight:600;line-height:1.4;margin-bottom:8px;color:var(--ink)}
 .disclosure summary{list-style:none}
 .disclosure summary::-webkit-details-marker{display:none}
@@ -1065,7 +1067,7 @@ details summary::marker{content:""}
 
 /* ---------- struktur ---------- */
 .model-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.36fr);gap:16px}
-.structure-host{position:relative;overflow:hidden;min-height:430px;border-radius:10px;background:radial-gradient(ellipse,#232a4a,#12182a 65%);isolation:isolate}
+.structure-host{position:relative;overflow:hidden;min-height:430px;border-radius:10px;background:#071219;isolation:isolate}
 .structure-host #structure-screen{position:absolute;inset:0}
 .structure-overlay,.structure-hint{z-index:2;pointer-events:none;color:#e3e8f8;font-size:.77rem;position:absolute;max-width:95%;left:12px;text-shadow:0 1px 4px #0009}
 .structure-overlay{top:10px}
@@ -1090,7 +1092,7 @@ details summary::marker{content:""}
 .trio-map button:hover,.trio-map button:focus-visible{box-shadow:inset 0 0 0 2px var(--ink)}
 .trio-text{margin:8px 0;color:var(--muted);display:grid;gap:3px;font-size:.84rem}
 .trio-text strong{color:var(--ink)}
-.trio-details .table-wrap,.bounded{max-height:310px}
+.bounded{max-height:310px}
 
 /* ---------- ringkasan ---------- */
 .summary-chart{height:225px;width:100%;min-width:0;position:relative}
@@ -1186,6 +1188,10 @@ dialog::backdrop{background:#10233f66}
 /* cegah luapan horizontal dari grid hasil analisis */
 .page>*,#analysis-results,.tab-panel{min-width:0}
 .tab-panel>.card,.tab-panel>.grid-2e,.tab-panel>.metrics{max-width:100%}
+#tab-summary>*+*{margin-top:16px}
+#alignment-matrix-card{scroll-margin-top:78px}
+.pair-identity-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:11px}
+.pair-identity-grid .pair-head{overflow-wrap:anywhere}
 
 /* ukuran ikon baris riwayat */
 .list-row>svg{width:16px;height:16px;flex:none;color:var(--faint)}

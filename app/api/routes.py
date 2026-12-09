@@ -224,10 +224,13 @@ def health():
 
 @router.get("/datasets/preset")
 def preset(database: Db):
+    accessions = {accession for accession, _, _ in SPECIES}
     with database.connect() as db:
+        records = map(sequence_record, db.execute("SELECT id,payload FROM sequence WHERE source='preset' ORDER BY id"))
         return [
-            {key: value for key, value in sequence_record(row).items() if key not in {"residues", "aligned"}}
-            for row in db.execute("SELECT id,payload FROM sequence WHERE source='preset' ORDER BY id")
+            {key: value for key, value in record.items() if key not in {"residues", "aligned"}}
+            for record in records
+            if record["accession"] in accessions
         ]
 
 
@@ -285,7 +288,11 @@ def create_analysis(payload: AnalysisRequest, database: Db, workspace: Workspace
         }
     if any(i not in records for i in ids):
         raise missing()
-    presets = [key for key, item in records.items() if item["source"] == "preset"]
+    preset_accessions = {accession for accession, _, _ in SPECIES}
+    presets = [
+        key for key, item in records.items()
+        if item["source"] == "preset" and item["accession"] in preset_accessions
+    ]
     if payload.mode == "preset":
         if any(i not in presets for i in ids):
             raise AnalysisError("INVALID_DATASET", "Mode dataset TP53 hanya menerima sekuens preset.")

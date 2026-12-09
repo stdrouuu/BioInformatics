@@ -221,7 +221,7 @@ async function loadStructure() {
     const raw = await loadCoordinates(selected.name);
     if (revision !== token || !state.analysis) return;
     viewer ||= window.$3Dmol.createViewer($('structure-screen'), {
-      backgroundColor: '#141b31',
+      backgroundColor: '#071219',
       antialias: true,
     });
     if (!viewer) throw new Error('WebGL tidak tersedia di browser ini.');

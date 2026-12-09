@@ -8,11 +8,11 @@
     <title>Bio53 · Analisis komparatif protein p53</title>
     <link rel="icon" href="/static/icon.webp?v=2" type="image/webp" sizes="128x128" />
     <link rel="icon" href="/static/favicon.webp?v=2" type="image/webp" sizes="64x64" />
-    <link rel="stylesheet" href="/static/css/app.css?v=45" />
+    <link rel="stylesheet" href="/static/css/app.css?v=59" />
     <script defer src="/static/vendor/3Dmol-min.js"></script>
     <script defer src="/static/vendor/plotly.min.js"></script>
     <script async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
-    <script type="module" src="/static/js/main.js?v=38"></script>
+    <script type="module" src="/static/js/main.js?v=47"></script>
   </head>
   <body>
     <a class="skip" href="#landing-content">Lewati ke konten</a>
@@ -122,7 +122,7 @@
               </ul>
               <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
-            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/summary.webp" alt="Tab ringkasan analisis di ruang kerja Bio53" width="1600" height="1110" loading="lazy" /></div>
+            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/summary-live.webp?v=3" alt="Tab ringkasan analisis di ruang kerja Bio53" width="1584" height="1110" loading="lazy" /></div>
           </article>
 
           <article class="feature" id="f-conservation">
@@ -152,7 +152,7 @@
               </ul>
               <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
-            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/structure.webp" alt="Penampil struktur 3D p53" width="1600" height="1110" loading="lazy" /></div>
+            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/structure-live.webp?v=2" alt="Tab struktur 3D dengan model AlphaFold p53 di ruang kerja Bio53" width="1600" height="1110" loading="lazy" /></div>
           </article>
 
 
@@ -486,14 +486,12 @@
 
             <div class="tab-panel" id="tab-summary" data-tab="summary" role="tabpanel">
               <div class="metrics" id="summary-metrics"></div>
-              <div class="grid-2e">
-                <section class="card">
-                  <header class="card-head">
-                    <div><h2>Pasangan terdekat</h2><p>Berdasarkan identitas residu.</p></div>
-                  </header>
-                  <div class="card-body stack" id="summary-pairs"></div>
-                </section>
-              </div>
+              <section class="card">
+                <header class="card-head">
+                  <div><h2>Identitas pasangan</h2><p>Berdasarkan identitas residu.</p></div>
+                </header>
+                <div class="card-body stack" id="summary-pairs"></div>
+              </section>
               <div class="grid-2e">
                 <section class="card">
                   <header class="card-head">
@@ -519,12 +517,6 @@
                   </div>
                 </section>
               </div>
-              <section class="card">
-                <header class="card-head">
-                  <div><h2>Matriks identitas</h2><p>Gap tunggal dihitung sebagai perbedaan. Gap ganda dan residu ambigu dikeluarkan.</p></div>
-                </header>
-                <div class="card-body table-scroll" id="summary-matrix"></div>
-              </section>
               <section class="card">
                 <header class="card-head">
                   <div><h2>Temuan utama</h2><p>Interpretasi otomatis dari hasil alignment.</p></div>
@@ -600,8 +592,8 @@
                 </div>
               </section>
               <div class="pair-grid">
-                <section class="card">
-                  <header class="card-head"><div><h2>Matriks identitas</h2><p>Pasangan residu non-gap</p></div></header>
+                <section class="card" id="alignment-matrix-card" tabindex="-1" aria-labelledby="alignment-matrix-heading">
+                  <header class="card-head"><div><h2 id="alignment-matrix-heading">Matriks identitas</h2><p>Pasangan residu non-gap</p></div></header>
                   <div class="card-body table-wrap" id="matrix"></div>
                 </section>
                 <section class="card">
@@ -706,10 +698,10 @@
                   <div id="triplet-options" class="chips"></div>
                   <p id="triplet-message" class="inline-message" role="status" hidden></p>
                   <div id="triplet-body"></div>
-                  <details class="disclosure">
-                    <summary>Peringkat kombinasi <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+                  <section class="analysis-detail">
+                    <h3>Peringkat kombinasi</h3>
                     <div id="triplet-ranking" class="table-wrap"></div>
-                  </details>
+                  </section>
                 </div>
               </section>
             </div>
