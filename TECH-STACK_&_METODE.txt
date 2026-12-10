@@ -1,0 +1,27 @@
+BIO53 - Tech Stack & Metode
+
+1. Stack web
+Python 3.11+ menjalankan analisis, FastAPI menyediakan REST API, dan
+Uvicorn menjalankan server. SQLite menyimpan sekuens dan hasil analisis.
+Biopython membaca FASTA dan menghitung alignment, defusedxml membaca
+BLAST XML, dan python-multipart menangani unggahan file.
+Antarmuka memakai HTML, CSS, dan JavaScript, dengan Plotly untuk
+grafik konservasi dan 3Dmol.js untuk struktur protein.
+
+2. Alignment dan BLAST
+Demo memakai MSA bawaan berisi lima sekuens TP53 dan 404 kolom.
+Alignment baru mencoba MAFFT. Jika MAFFT tidak tersedia atau gagal,
+center-star menyelaraskan sekuens ke satu pusat yang dipilih memakai
+skor alignment berpasangan dengan BLOSUM62.
+Pada tab BLAST, unggah XML klasik (-outfmt 5). Identity menunjukkan
+persentase residu identik dalam segmen, sedangkan query coverage
+menunjukkan persentase panjang query yang tercakup.
+
+3. Akses lokal
+Jalankan run.bat, kemudian buka alamat berikut.
+- Dashboard    http://127.0.0.1:8014/
+- Swagger UI   http://127.0.0.1:8014/docs
+- OpenAPI JSON http://127.0.0.1:8014/openapi.json
+
+Di Swagger, gunakan Try it out untuk menguji endpoint seperti
+GET /api/health atau GET /api/datasets/preset.
