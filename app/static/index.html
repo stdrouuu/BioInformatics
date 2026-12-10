@@ -8,11 +8,11 @@
     <title>Bio53 · Comparative p53 protein analysis</title>
     <link rel="icon" href="/static/icon.webp?v=2" type="image/webp" sizes="128x128" />
     <link rel="icon" href="/static/favicon.webp?v=2" type="image/webp" sizes="64x64" />
-    <link rel="stylesheet" href="/static/css/app.css?v=60" />
+    <link rel="stylesheet" href="/static/css/app.css?v=62" />
     <script defer src="/static/vendor/3Dmol-min.js"></script>
     <script defer src="/static/vendor/plotly.min.js"></script>
     <script async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
-    <script type="module" src="/static/js/main.js?v=48"></script>
+    <script type="module" src="/static/js/main.js?v=62"></script>
   </head>
   <body>
     <a class="skip" href="#landing-content">Skip to content</a>
@@ -94,7 +94,6 @@
               <ul>
                 <li><i data-lucide="check" aria-hidden="true"></i>Original residue coordinates are preserved</li>
                 <li><i data-lucide="check" aria-hidden="true"></i>Search and jump to any column</li>
-                <li><i data-lucide="check" aria-hidden="true"></i>Export the alignment canvas as PNG</li>
               </ul>
               <button type="button" class="feature-link" data-goto="analysis">Explore in workspace <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
@@ -336,9 +335,11 @@
             <button class="btn" id="edit-project" type="button" hidden>
               <i data-lucide="pencil" aria-hidden="true"></i> Rename
             </button>
-            <button class="btn" id="new-analysis" type="button" hidden>
-              <i data-lucide="plus" aria-hidden="true"></i> New analysis
-            </button>
+            <div class="head-actions" id="analysis-actions" hidden>
+              <button class="btn" id="new-analysis" type="button">
+                <i data-lucide="plus" aria-hidden="true"></i> New analysis
+              </button>
+            </div>
           </div>
         </div>
         <div class="error" id="app-error" role="alert" hidden>
@@ -481,6 +482,15 @@
                   <div><h2>Pairwise identity</h2><p>Based on residue identity.</p></div>
                 </header>
                 <div class="card-body stack" id="summary-pairs"></div>
+                <template id="summary-to-alignment">
+                  <button class="btn text sm" type="button" style="justify-self:start">
+                    View in Alignment
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 12h14" />
+                      <path d="m12 5 7 7-7 7" />
+                    </svg>
+                  </button>
+                </template>
               </section>
               <div class="grid-2e">
                 <section class="card">
@@ -523,17 +533,6 @@
                 </header>
                 <input type="file" id="blast-file" accept=".xml" hidden />
                 <div class="card-body stack" id="blast-drop">
-                  <div class="toolbar" id="blast-filters">
-                    <label>Query<select id="blast-query"></select></label>
-                    <label>Search by organism or accession<input id="blast-filter" type="search" placeholder="Example: P04637" /></label>
-                    <label>Sort by
-                      <select id="blast-sort">
-                        <option value="evalue">E-value</option>
-                        <option value="identity_pct">Identity</option>
-                        <option value="query_cover">Coverage</option>
-                      </select>
-                    </label>
-                  </div>
                   <p id="blast-message" class="inline-message" role="status" hidden></p>
                   <div id="blast-content"></div>
                 </div>
@@ -544,24 +543,8 @@
               <section class="card">
                 <header class="card-head">
                   <div><h2>Multiple sequence alignment</h2><p id="msa-meta" class="muted"></p></div>
-                  <div class="head-actions">
-                    <button type="button" id="msa-upload" class="btn sm"><i data-lucide="upload" aria-hidden="true"></i> Upload MSA</button>
-                    <button type="button" id="msa-png" class="btn sm"><i data-lucide="download" aria-hidden="true"></i> PNG</button>
-                  </div>
                 </header>
-                <input type="file" id="msa-file" accept=".fa,.fasta,.faa,.fas,.txt" hidden />
                 <div class="card-body stack">
-                  <p id="msa-message" class="inline-message" role="status" hidden></p>
-                  <div class="toolbar">
-                    <label>Color
-                      <select id="msa-palette">
-                        <option value="chemical">Amino acid class</option>
-                        <option value="difference">Differences from consensus</option>
-                        <option value="clustal">Clustal palette</option>
-                      </select>
-                    </label>
-                    <label>Coordinates<select id="coord-mode"></select></label>
-                  </div>
                   <div class="msa-viewer" id="alignment">
                     <div id="msa-labels" class="msa-labels"></div>
                     <div class="msa-scroll" id="msa-scroll">
@@ -670,7 +653,6 @@
                       <a id="structure-source" href="https://www.rcsb.org/structure/1TUP" target="_blank" rel="noreferrer">Structure source ↗</a>
                       <div class="controls">
                         <button class="btn sm" type="button" id="structure-reset">Reset camera</button>
-                        <button class="btn sm" type="button" id="structure-png"><i data-lucide="download" aria-hidden="true"></i> PNG</button>
                       </div>
                     </div>
                   </div>
@@ -688,10 +670,6 @@
                   <div id="triplet-options" class="chips"></div>
                   <p id="triplet-message" class="inline-message" role="status" hidden></p>
                   <div id="triplet-body"></div>
-                  <section class="analysis-detail">
-                    <h3>Triplet ranking</h3>
-                    <div id="triplet-ranking" class="table-wrap"></div>
-                  </section>
                 </div>
               </section>
             </div>

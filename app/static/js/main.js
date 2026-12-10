@@ -12,15 +12,15 @@ import {
   toast,
   focusColumn,
   selectRange,
-  classNames,
   methodNames,
+  organismCommonName,
   sequenceLabel,
   workspace,
   setWorkspaceId,
 } from './store.js?v=2';
-import { initAlignment, renderAlignment, speciesLabel, speciesName } from './alignment.js?v=4';
+import { initAlignment, renderAlignment, speciesLabel, speciesName } from './alignment.js?v=9';
 import { drawChart as drawConservationChart, initConservation, renderConservation } from './conservation.js?v=3';
-import { initHero, initStructure, renderStructure, updateStructureSelection } from './structure.js?v=7';
+import { initHero, initStructure, renderStructure, updateStructureSelection } from './structure.js?v=9';
 
 let presets = [];
 let uploads = [];
@@ -310,7 +310,7 @@ function openPage(name) {
     $('analysis-empty').hidden = has;
     $('analysis-results').hidden = !has;
   }
-  $('new-analysis').hidden = !(state.analysis && page === 'analysis');
+  $('analysis-actions').hidden = !(state.analysis && page === 'analysis');
   $('edit-project').hidden = page !== 'data' || demoMode || activeProject()?.demoStudy;
   $('projects-new').hidden = page !== 'projects';
   $('projects-delete-all').hidden = page !== 'projects' || !projects.length;
@@ -568,7 +568,6 @@ function setBusy(value, stage = 0, text = '') {
   document.querySelectorAll('.demo-button').forEach((button) => {
     button.disabled = value;
   });
-  $('msa-upload').disabled = value;
   $('blast-upload').disabled = value || !state.analysis;
   $('fasta-text-submit').disabled = value;
   if ($('data-load-demo')) $('data-load-demo').disabled = value;
@@ -737,46 +736,29 @@ function renderUploads() {
   syncRunButton();
 }
 
-async function uploadFasta(file, aligned = false, fromText = false) {
+async function uploadFasta(file, fromText = false) {
   if (!file || busy) return;
-  if (demoMode && !aligned) {
-    message('data-upload-message', 'The demo uses the five built-in TP53 sequences.', true);
+  const slot = 'data-upload-message';
+  if (demoMode) {
+    message(slot, 'The demo uses the five built-in TP53 sequences.', true);
     return;
   }
-  const slot = aligned ? 'msa-message' : 'data-upload-message';
   message(slot, `Reading ${file.name}…`);
   setBusy(true, 1, 'Validating FASTA…');
   try {
-    if (aligned && state.analysis) {
-      const meta = await api(`/analyses/${state.analysis.analysis.id}/msa/upload`, {
-        method: 'POST',
-        body: uploadBody(file),
-      });
-      await openAnalysis(meta.id);
-      message(slot, `MSA ${file.name} loaded.`);
-      openSection('msa');
-    } else {
-      if (aligned) {
-        const response = await api('/alignments/upload', { method: 'POST', body: uploadBody(file) });
-        await openAnalysis(response.id);
-        openSection('msa');
-        message(slot, `MSA ${file.name} loaded.`);
-      } else {
-        const result = await api('/datasets/upload', {
-          method: 'POST',
-          body: uploadBody(file, { molecule: $('molecule').value }),
-        });
-        const next = new Map(uploads.map((sequence) => [sequence.id, sequence]));
-        result.sequences.forEach((sequence) => next.set(sequence.id, sequence));
-        uploads = [...next.values()];
-        result.sequences.forEach((sequence) => selectedSequenceIds.add(sequence.id));
-        if (fromText) $('fasta-text').value = '';
-        message(slot, `Read ${result.sequences.length} sequences from ${file.name}.`);
-        renderUploads();
-        renderSequenceOptions();
-        renderDataset();
-      }
-    }
+    const result = await api('/datasets/upload', {
+      method: 'POST',
+      body: uploadBody(file, { molecule: $('molecule').value }),
+    });
+    const next = new Map(uploads.map((sequence) => [sequence.id, sequence]));
+    result.sequences.forEach((sequence) => next.set(sequence.id, sequence));
+    uploads = [...next.values()];
+    result.sequences.forEach((sequence) => selectedSequenceIds.add(sequence.id));
+    if (fromText) $('fasta-text').value = '';
+    message(slot, `Read ${result.sequences.length} sequences from ${file.name}.`);
+    renderUploads();
+    renderSequenceOptions();
+    renderDataset();
   } catch (error) {
     message(slot, error.message, true);
     toast(error.message, true);
@@ -876,9 +858,8 @@ function blastDetails(hit) {
   return section;
 }
 
-function renderBlast(reset = false) {
+function renderBlast() {
   const blast = state.analysis?.blast;
-  $('blast-filters').hidden = !blast;
   const box = $('blast-content');
   if (!blast) {
     $('blast-meta').textContent = '';
@@ -891,26 +872,20 @@ function renderBlast(reset = false) {
     );
     return;
   }
-  if (reset) {
-    $('blast-query').replaceChildren(
-      ...blast.queries.map((query, i) => el('option', { value: i }, query.id || `Query ${i + 1}`)),
-    );
-    $('blast-filter').value = '';
-  }
-  const query = blast.queries[Number($('blast-query').value)] ?? blast.queries[0];
-  const search = $('blast-filter').value.trim().toLowerCase();
-  const sort = $('blast-sort').value;
-  const hits = query.hits
-    .filter((hit) => `${hit.accession} ${hit.organism} ${hit.definition}`.toLowerCase().includes(search))
-    .sort((a, b) =>
-      sort === 'evalue' ? a.evalue - b.evalue || b.bit_score - a.bit_score : b[sort] - a[sort],
-    );
-  $('blast-meta').textContent = `${blast.version || blast.program} · ${blast.sample ? 'Sample against five TP53 sequences' : blast.filename} · ${hits.length} of ${query.hits.length} hits`;
-  const rows = hits
-    .slice(0, 250)
+  const queryCount = blast.queries.length;
+  $('blast-meta').textContent = `${blast.version || blast.program} · ${blast.sample ? 'Sample against five TP53 sequences' : blast.filename}`;
+  box.replaceChildren(...blast.queries.map((query, index) =>
+    renderBlastQuery(query, queryCount > 1 ? query.id || `Query ${index + 1}` : null),
+  ));
+}
+
+function renderBlastQuery(query, title) {
+  const hits = [...query.hits].sort((a, b) => a.evalue - b.evalue || b.bit_score - a.bit_score);
+  const visibleHits = hits.slice(0, 250);
+  const rows = visibleHits
     .map((hit) => [
       el('span', { class: 'mono', title: hit.definition }, hit.accession),
-      hit.organism,
+      blastOrganismCell(hit.organism),
       el(
         'span',
         { class: 'identity-cell' },
@@ -932,12 +907,12 @@ function renderBlast(reset = false) {
         { class: 'table-wrap bounded' },
         table(['Accession', 'Organism', 'HSP identity', 'Coverage', 'E-value', 'Bit score', 'Gap'], rows),
       )
-    : el('p', { class: 'muted' }, 'No matching hits.');
+    : el('p', { class: 'muted' }, 'No hits found.');
   const drill = el('label', { class: 'field', style: 'margin-top:9px;max-width:360px' }, 'HSP details');
   const select = el(
     'select',
     { 'aria-label': 'Select a hit for HSP details' },
-    ...hits.slice(0, 250).map((hit, i) => el('option', { value: i }, `${hit.accession} · ${hit.organism}`)),
+    ...visibleHits.map((hit, i) => el('option', { value: i }, `${hit.accession} · ${hit.organism}`)),
   );
   const detail = el('div');
   if (hits.length) {
@@ -945,12 +920,26 @@ function renderBlast(reset = false) {
     detail.append(blastDetails(hits[0]));
     select.addEventListener('change', () => detail.replaceChildren(blastDetails(hits[Number(select.value)])));
   }
-  box.replaceChildren(
+  return el(
+    'section',
+    { class: 'analysis-detail' },
+    title ? el('h3', {}, title) : null,
     results,
-    ...(hits.length > 250
-      ? [el('p', { class: 'muted' }, 'Showing 250 hits. Search to narrow the results.')]
+    ...(visibleHits.length < hits.length
+      ? [el('p', { class: 'muted' }, `Showing ${visibleHits.length} of ${hits.length} hits.`)]
       : []),
     ...(hits.length ? [drill, detail] : []),
+  );
+}
+
+function blastOrganismCell(organism) {
+  const commonName = organismCommonName(organism);
+  if (!commonName) return organism;
+  return el(
+    'span',
+    { class: 'species-text blast-organism' },
+    el('span', {}, commonName),
+    el('span', { class: 'muted' }, organism),
   );
 }
 
@@ -963,7 +952,7 @@ async function uploadBlast(file) {
     if (state.analysis?.analysis.id !== id) return;
     state.analysis.blast = blast;
     message('blast-message', `Saved ${file.name} in the analysis.`);
-    renderBlast(true);
+    renderBlast();
     openTab('blast');
   } catch (error) {
     message('blast-message', error.message, true);
@@ -996,11 +985,7 @@ function renderPairIdentities(result) {
     $('summary-pairs').replaceChildren();
     return;
   }
-  const openBtn = el(
-    'button',
-    { type: 'button', class: 'btn-link', style: 'justify-self:start;background:none;border:0;padding:4px 0;color:var(--accent);font:600 .86rem/1.2 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px' },
-    'Open alignment →',
-  );
+  const openBtn = $('summary-to-alignment').content.firstElementChild.cloneNode(true);
   openBtn.addEventListener('click', () => {
     openTab('alignment');
     const card = $('alignment-matrix-card');
@@ -1029,13 +1014,15 @@ function renderPairIdentities(result) {
 function renderSummaryDonut(result) {
   const groups = [
     { key: 'identik', label: 'Identical', color: '#55b88b', count: 0 },
+    { key: 'identik-gap', label: 'Identical with gaps', color: '#287fa1', count: 0 },
     { key: 'variabel', label: 'Variable', color: '#9fb6c9', count: 0 },
     { key: 'gap', label: 'Gap-dominated', color: '#e9b32f', count: 0 },
   ];
   for (const column of result.columns) {
-    if (column.col_class === 'identical' || column.col_class === 'identical_except_gap') groups[0].count++;
-    else if (column.col_class === 'gap' || column.col_class === 'gap_dominant') groups[2].count++;
-    else groups[1].count++;
+    if (column.col_class === 'identical') groups[0].count++;
+    else if (column.col_class === 'identical_except_gap') groups[1].count++;
+    else if (column.col_class === 'gap' || column.col_class === 'gap_dominant') groups[3].count++;
+    else groups[2].count++;
   }
   const total = result.columns.length || 1;
   let offset = 0;
@@ -1120,7 +1107,7 @@ function applyAnalysisState() {
   const has = Boolean(state.analysis);
   $('analysis-empty').hidden = has;
   $('analysis-results').hidden = !has;
-  $('new-analysis').hidden = !(has && !$('page-analysis').hidden);
+  $('analysis-actions').hidden = !(has && !$('page-analysis').hidden);
 }
 
 /* ============================== TRIPLET ============================== */
@@ -1153,54 +1140,8 @@ function renderTripletOptions() {
   events.dispatchEvent(new Event('triplet'));
 }
 
-function renderTripletRanks() {
-  const ranks = state.analysis.ranking;
-  const sequences = state.analysis.sequences;
-  $('triplet-ranking').replaceChildren(
-    el(
-      'p',
-      { class: 'muted subcopy' },
-      `${displayCount(ranks.length)} combinations · Score averages pairwise identity and the fraction of columns identical across all three.`,
-    ),
-    el(
-      'div',
-      { class: 'table-wrap bounded' },
-      table(
-        ['Rank', 'Species / sequence', 'All three identical', 'Pairwise identity', 'Score'],
-        ranks.map((item, index) => {
-          const use = el(
-            'button',
-            { type: 'button', class: 'text-button ranking-button' },
-            item.indices.map((i) => sequenceLabel(sequences[i])).join(' · '),
-          );
-          use.addEventListener('click', () => {
-            state.selected = [...item.indices];
-            renderTripletOptions();
-            loadTriplet();
-          });
-          return [
-            index + 1,
-            use,
-            percent(item.identical_fraction),
-            percent(item.pair_mean),
-            percent(item.score),
-          ];
-        }),
-      ),
-    ),
-  );
-}
-
-function tripletFocus(globalCol, label = String(globalCol)) {
-  if (globalCol == null) return label;
-  const control = el('button', { type: 'button', class: 'text-button' }, label);
-  control.addEventListener('click', () => focusColumn(globalCol, 'triplet'));
-  return control;
-}
-
 function displayTrio(trio) {
   const sequences = state.analysis.sequences;
-  const labels = trio.indices.map((i) => sequenceLabel(sequences[i]));
   const closest = trio.closest.map(
     (pair) => `${pair.indices.map((i) => sequenceLabel(sequences[i])).join('–')} (${percent(pair.identity)})`,
   );
@@ -1239,40 +1180,6 @@ function displayTrio(trio) {
     percent(pair.similarity),
     pair.pair_only,
   ]);
-  const ranges = trio.ranges.map((range) => [
-    tripletFocus(
-      range.global_columns.find((value) => value != null),
-      `${range.start}–${range.end}`,
-    ),
-    ...range.residues.map((residue) => residue.join('–')),
-  ]);
-  const gapRows = trio.gaps.flatMap((item, i) =>
-    item.segments.map((gap) => [
-      labels[i],
-      tripletFocus(
-        gap.global_columns.find((value) => value != null),
-        `${gap.col_start}–${gap.col_end}`,
-      ),
-      gap.length,
-      gap.after_residue,
-      gap.kind,
-    ]),
-  );
-  const differences = trio.differences.map((row) => [
-    tripletFocus(row.col, String(row.col ?? '—')),
-    ...row.residues.map((letter, i) => `${letter}${row.positions[i] ?? ''}`),
-    classNames[row.class],
-    row.hotspot ? 'Hotspot' : row.dbd ? 'DBD' : '—',
-  ]);
-  const comparisonSection = (title, headers, rows) =>
-    el(
-      'section',
-      { class: 'analysis-detail' },
-      el('h3', {}, `${title} (${rows.length})`),
-      rows.length
-        ? el('div', { class: 'table-wrap bounded' }, table(headers, rows))
-        : el('p', { class: 'muted' }, 'No positions in this category.'),
-    );
   $('triplet-body').replaceChildren(
     el(
       'div',
@@ -1309,9 +1216,6 @@ function displayTrio(trio) {
         pairs,
       ),
     ),
-    comparisonSection('Ranges identical across all three', ['Triplet columns', ...labels], ranges),
-    comparisonSection('Gap segments', ['Sequences', 'Triplet columns', 'Length', 'After residue', 'Location'], gapRows),
-    comparisonSection('Differing positions', ['Global MSA column', ...labels, 'Status', 'Region'], differences),
   );
 }
 
@@ -1360,12 +1264,11 @@ async function openAnalysis(id) {
   $('blast-upload').disabled = false;
   message('blast-message');
   renderDataset();
-  renderBlast(true);
+  renderBlast();
   renderAlignment();
   renderConservation();
   renderStructure();
   renderTripletOptions();
-  renderTripletRanks();
   loadTriplet();
   renderSummary();
   applyAnalysisState();
@@ -1424,19 +1327,12 @@ function setupWorkspaceControls() {
       message('data-upload-message', 'Paste FASTA text first.', true);
       return;
     }
-    uploadFasta(new File([text], 'pasted-sequences.fasta', { type: 'text/plain' }), false, true);
+    uploadFasta(new File([text], 'pasted-sequences.fasta', { type: 'text/plain' }), true);
   });
   setupFileDrop('blast-drop', 'blast-file', uploadBlast);
-  $('msa-upload').addEventListener('click', () => $('msa-file').click());
-  $('msa-file').addEventListener('change', (event) => {
-    uploadFasta(event.target.files[0], true);
-    event.target.value = '';
-  });
   $('run-analysis')?.addEventListener('click', run);
   $('run-analysis-on-page')?.addEventListener('click', run);
   $('blast-upload').addEventListener('click', () => $('blast-file').click());
-  for (const id of ['blast-query', 'blast-sort', 'blast-filter'])
-    $(id).addEventListener('input', () => renderBlast());
   $('triplet-realign').addEventListener('change', loadTriplet);
 }
 

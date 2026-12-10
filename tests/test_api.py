@@ -1,10 +1,8 @@
 import sqlite3
-from io import BytesIO
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from pypdf import PdfReader
 
 from app.config import PRESET
 from app.db.database import Database
@@ -67,7 +65,7 @@ def test_preset_golden_example_and_cache(client):
     assert realigned["realigned"] and len(realigned["columns"]) == realigned["length"]
 
 
-def test_upload_validation_compare_and_export(client):
+def test_upload_validation_and_compare(client):
     http, _ = client
     response = http.post("/api/datasets/upload", files={"file": ("bad.fa", b">bad\nAC@P")})
     assert response.status_code == 422 and response.json()["error"]["code"] == "INVALID_FASTA"
@@ -80,10 +78,6 @@ def test_upload_validation_compare_and_export(client):
     assert response.status_code == 200, response.text
     assert response.json()["summary"]["n_seq"] == 6
     result_path = f"/api/analyses/{response.json()['id']}"
-    for fmt, beginning in [("csv", b"col,human_pos,"), ("fasta", b">"), ("json", b"{")]:
-        export = http.get(result_path + f"/export?format={fmt}")
-        assert export.status_code == 200 and export.content.startswith(beginning)
-        assert export.headers["content-disposition"].endswith(f'.{fmt}"')
     response = http.post(result_path + "/blast", files={"file": ("bad.xml", b"<garbled")})
     assert response.status_code == 422 and response.json()["error"]["code"] == "INVALID_BLAST_XML"
     response = http.post(
@@ -91,19 +85,6 @@ def test_upload_validation_compare_and_export(client):
     )
     assert response.status_code == 200 and response.json()["sample"] is False
     assert len(http.get(result_path + "/blast?organism=Mus").json()["queries"][0]["hits"]) == 1
-    report = http.post(result_path + "/report")
-    assert report.headers["content-type"] == "application/pdf" and report.content.startswith(b"%PDF")
-    pdf_text = "\n".join(page.extract_text() for page in PdfReader(BytesIO(report.content)).pages)
-    for heading in [
-        "Dataset",
-        "BLAST XML",
-        "Multiple sequence alignment and gaps",
-        "Residue conservation and hotspots",
-        "Three-sequence comparison",
-        "Findings",
-    ]:
-        assert heading in pdf_text
-    assert http.post(result_path + "/report").content == report.content
 
 
 def test_msa_upload_workspace_isolation_and_reopen(client):

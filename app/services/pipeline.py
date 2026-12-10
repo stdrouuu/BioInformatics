@@ -14,11 +14,11 @@ from app.core.msa import build_msa, validate_min_seqs
 
 FEATURES = json.loads((DATA / "annotations" / "tp53_features.json").read_text(encoding="utf-8"))
 SPECIES = (
-    ("P04637", "Human", "#7165f7"),
-    ("K7B1Z3", "Chimpanzee", "#d7802d"),
-    ("P02340", "Mouse", "#258c72"),
-    ("P10361", "Rat", "#a05cc5"),
-    ("P67939", "Cow", "#ce6560"),
+    ("P04637", "Manusia"),
+    ("K7B1Z3", "Simpanse"),
+    ("P02340", "Mencit"),
+    ("P10361", "Tikus"),
+    ("P67939", "Sapi"),
 )
 
 

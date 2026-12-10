@@ -18,7 +18,7 @@ Buka [Bio53](http://127.0.0.1:8014/) dan pilih **Pakai data contoh TP53**. Peman
 2. Unggah BLAST XML klasik dari BLAST+ atau NCBI. Contoh memuat hasil `blastp` sungguhan dari kelima protein preset. Pada tabel, identitas dan cakupan berasal dari HSP teratas setiap hit.
 3. Klik kolom MSA, hotspot, atau residu 3D untuk menyinkronkan pilihan. Gunakan minimap grafik untuk menyorot rentang, atau pilih koordinat spesies pada panel MSA.
 4. Pilih tiga sekuens di Triplet Explorer. Buka rentang identik, posisi berbeda, gap, atau peringkat kombinasi. Opsi sejajarkan ulang membangun MSA terpisah untuk ketiganya.
-5. Unduh PDF, CSV statistik per kolom, aligned FASTA, atau JSON. Centang opsi snapshot untuk menyertakan tampilan 3D saat ini di PDF. Gunakan **Riwayat** untuk membuka kembali, menduplikasi, atau menghapus hasil.
+5. Gunakan **Riwayat** untuk membuka kembali, menduplikasi, atau menghapus hasil.
 
 ## Data dan metode
 

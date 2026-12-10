@@ -35,12 +35,11 @@ STRUCTURES = [
 def seed(database):
     database.initialize()
     with database.connect() as db:
-        for accession, label, color in SPECIES:
+        for accession, label in SPECIES:
             sequence = read_fasta((PRESET / f"{accession}.fasta").read_bytes(), "protein")[0]
             sequence.update(
                 source="preset",
                 label=label,
-                color=color,
                 reviewed=sequence["description"].startswith("sp|"),
                 url=(
                     f"https://www.ncbi.nlm.nih.gov/protein/{accession}"

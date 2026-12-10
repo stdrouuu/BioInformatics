@@ -8,46 +8,24 @@ import {
   focusColumn,
   coordinatePositions,
   percent,
-  saveBlob,
   methodNames,
   sequenceLabel,
 } from './store.js?v=2';
 
-const chem = [
-  ['AVLIMC', '#bde7cd', 'Hydrophobic'],
-  ['FWY', '#ded0fc', 'Aromatic'],
-  ['STNQ', '#c0e7f2', 'Polar'],
-  ['KRH', '#f7c8e0', 'Basic'],
-  ['DE', '#fac9bd', 'Acidic'],
-  ['G', '#d5e2e3', 'Glycine'],
-  ['P', '#fae8a6', 'Proline'],
-  ['-', '#f4e9c9', 'Gap'],
-];
-const clustal = [
-  ['AVLIMFW', '#c2d5ff', 'Hydrophobic'],
-  ['KR', '#ffc0c8', 'Basic'],
-  ['STNQ', '#b5edd1', 'Polar'],
-  ['DE', '#e5c3fa', 'Acidic'],
-  ['HY', '#a7e7ef', 'H / Y'],
-  ['C', '#ffb7d8', 'Cysteine'],
-  ['G', '#ffd5ab', 'Glycine'],
-  ['P', '#f4ed9c', 'Proline'],
-  ['-', '#e2e5ef', 'Gap'],
-];
 const CELL = 21;
 const ROW = 25;
 
 export function speciesLabel(sequence) {
   const organism = sequence.organism || sequence.description?.match(/\[([^\]]+)\]/)?.[1] || null;
   const commonNames = {
-    'Homo sapiens': 'Human',
-    'Mus musculus': 'Mouse',
-    'Rattus norvegicus': 'Rat',
-    'Bos taurus': 'Cow',
-    'Pan troglodytes': 'Chimpanzee',
-    'Canis lupus familiaris': 'Dog',
-    'Macaca mulatta': 'Rhesus macaque',
-    'Sus scrofa': 'Pig',
+    'Homo sapiens': 'Manusia',
+    'Mus musculus': 'Mencit',
+    'Rattus norvegicus': 'Tikus',
+    'Bos taurus': 'Sapi',
+    'Pan troglodytes': 'Simpanse',
+    'Canis lupus familiaris': 'Anjing',
+    'Macaca mulatta': 'Monyet rhesus',
+    'Sus scrofa': 'Babi',
   };
   return sequence.label === sequence.accession
     ? commonNames[organism] || sequence.label
@@ -70,19 +48,19 @@ export function speciesName(sequence) {
   );
 }
 
-function palette() {
-  return $('msa-palette').value === 'clustal' ? clustal : chem;
-}
-
-function cellColor(letter, consensus) {
-  if ($('msa-palette').value === 'difference' && letter === consensus) return '#f0f1f7';
-  return palette().find(([letters]) => letters.includes(letter))?.[1] || '#e1e5f0';
-}
+const conservationColors = {
+  identical: '#bde8d1',
+  identical_except_gap: '#dbefdf',
+  conserved_class: '#cfddf6',
+  variable: '#f5c9cd',
+  gap_dominant: '#f1e5c7',
+  gap: '#eef0f2',
+};
 
 function renderLegend() {
   $('aa-legend').replaceChildren(
-    ...palette().map(([letters, color, label]) =>
-      el('span', { title: letters }, el('i', { class: 'swatch', style: `--swatch:${color}` }), label),
+    ...Object.entries(conservationColors).map(([kind, color]) =>
+      el('span', {}, el('i', { class: 'swatch', style: `--swatch:${color}` }), classNames[kind]),
     ),
   );
 }
@@ -91,31 +69,19 @@ function css(name, fallback) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 }
 
-function paint(canvas, width, offset, scale = window.devicePixelRatio || 1, includeNames = false) {
+function paint(canvas, width, offset) {
   const analysis = state.analysis;
   if (!analysis || width < 1) return;
   const height = (analysis.rows.length + 2) * ROW;
-  const labelWidth = includeNames ? 135 : 0;
-  canvas.width = Math.ceil((width + labelWidth) * scale);
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.ceil(width * scale);
   canvas.height = Math.ceil(height * scale);
-  if (!includeNames) {
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-  }
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
   ctx.fillStyle = css('--surface', '#fff');
-  ctx.fillRect(0, 0, width + labelWidth, height);
-  if (includeNames) {
-    ctx.fillStyle = css('--soft', '#f4f5fa');
-    ctx.fillRect(0, 0, labelWidth, height);
-    ctx.fillStyle = css('--ink', '#182035');
-    ctx.font = '600 11px Inter, sans-serif';
-    ['Column', ...analysis.sequences.map(sequenceLabel), 'Consensus'].forEach((name, i) =>
-      ctx.fillText(name, 8, i * ROW + 16, 120),
-    );
-  }
-  ctx.translate(labelWidth, 0);
+  ctx.fillRect(0, 0, width, height);
   const first = Math.floor(offset / CELL);
   const last = Math.min(analysis.columns.length, Math.ceil((offset + width) / CELL));
   const dbd = analysis.annotations.domains.find((domain) => domain.name === 'DBD');
@@ -140,7 +106,7 @@ function paint(canvas, width, offset, scale = window.devicePixelRatio || 1, incl
     ctx.font = 'bold 12px Consolas, monospace';
     letters.forEach((letter, index) => {
       const y = (index + 1) * ROW;
-      ctx.fillStyle = cellColor(letter, stat.consensus);
+      ctx.fillStyle = conservationColors[letter === '-' ? 'gap' : stat.col_class];
       ctx.fillRect(x + 1, y + 2, CELL - 2, ROW - 4);
       ctx.fillStyle = '#25273e';
       ctx.fillText(letter, x + CELL / 2, y + ROW / 2);
@@ -182,7 +148,7 @@ function renderLabels() {
   const { analysis } = state;
   if (!analysis) return;
   $('msa-labels').replaceChildren(
-    el('div', {}, 'Coordinates'),
+    el('div', {}, 'Alignment column'),
     ...analysis.sequences.map((seq, i) =>
       el(
         'div',
@@ -263,21 +229,11 @@ function renderTree() {
     label.textContent = name.length > 18 ? name.slice(0, 16) + '…' : name;
     svg.append(label);
   });
-  const download = el('button', { type: 'button', class: 'text-button' }, 'Download Newick');
-  download.addEventListener('click', () =>
-    saveBlob(new Blob([state.analysis.tree.newick], { type: 'text/plain' }), 'tp53-upgma.nwk'),
-  );
-  $('tree').replaceChildren(svg, download);
+  $('tree').replaceChildren(svg);
 }
 
 export function renderAlignment() {
   const { analysis } = state;
-  const coords = $('coord-mode');
-  coords.replaceChildren(
-    el('option', { value: 'column' }, 'Alignment columns'),
-    ...analysis.sequences.map((seq, i) => el('option', { value: i }, `Residue · ${sequenceLabel(seq)}`)),
-  );
-  coords.value = state.coordinate;
   $('msa-jump').max = analysis.columns.length;
   $('msa-track').style.width = `${analysis.columns.length * CELL}px`;
   $('msa-scroll').scrollLeft = 0;
@@ -346,22 +302,6 @@ export function initAlignment() {
     focusColumn(target, 'keyboard');
   });
   $('msa-jump').addEventListener('change', (event) => focusColumn(event.target.value, 'jump'));
-  $('msa-palette').addEventListener('change', () => {
-    renderLegend();
-    requestPaint();
-  });
-  $('coord-mode').addEventListener('change', (event) => {
-    state.coordinate = event.target.value;
-    events.dispatchEvent(new Event('coordinate'));
-  });
-  $('msa-png').addEventListener('click', () => {
-    const output = document.createElement('canvas');
-    const width = Math.min(16_000, state.analysis.columns.length * CELL);
-    paint(output, width, width === 16_000 ? $('msa-scroll').scrollLeft : 0, 1, true);
-    output.toBlob((blob) => {
-      if (blob) saveBlob(blob, 'tp53-alignment.png');
-    });
-  });
   events.addEventListener('focus', ({ detail }) => {
     if (detail.source !== 'msa') goto(detail.column);
     renderColumn();

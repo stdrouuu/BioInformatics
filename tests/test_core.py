@@ -1,7 +1,4 @@
-from io import BytesIO
-
 import pytest
-from PIL import Image
 
 from app.config import PRESET
 from app.core.blast_parser import parse_blast_xml
@@ -11,7 +8,6 @@ from app.core.errors import AnalysisError
 from app.core.fasta import read_fasta, translate_longest_orf
 from app.core.gaps import column_to_residue, gap_summary
 from app.core.msa import build_msa
-from app.core.report import snapshot
 
 
 @pytest.mark.parametrize("raw", [b"\xff\x00", b"", b"ACGT", b">\nACGT", b">seq\nAP@S", b">seq\nA*CD", b">seq\n----"])
@@ -106,14 +102,3 @@ def test_blast_example_and_rejected_xml():
         with pytest.raises(AnalysisError) as error:
             parse_blast_xml(xml)
         assert error.value.code == "INVALID_BLAST_XML"
-
-
-def test_snapshot_validates_png():
-    import base64
-
-    buffer = BytesIO()
-    Image.new("RGB", (10, 10), "white").save(buffer, "PNG")
-    data = buffer.getvalue()
-    assert snapshot(f"data:image/png;base64,{base64.b64encode(data).decode()}") == data
-    with pytest.raises(AnalysisError, match="The snapshot must be a PNG"):
-        snapshot("no")

@@ -1,4 +1,4 @@
-import { $, api, state, events, el, focusColumn, percent, saveBlob, toast } from './store.js?v=2';
+import { $, api, state, events, el, focusColumn, percent, toast } from './store.js?v=2';
 
 const structureData = new Map();
 const domainColors = {
@@ -168,13 +168,12 @@ function styleStructure() {
   viewer.removeAllSurfaces();
   model.setStyle({}, {});
   const protein = { chain: structure.chain, hetflag: false };
-  model.setColorByFunction(protein, (atom) => Number.parseInt(colorfunc(atom).slice(1), 16));
   if (style === 'surface') {
-    model.setStyle(protein, { cartoon: {} });
-    rendering = viewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.78 }, protein);
+    model.setStyle(protein, { cartoon: { colorfunc } });
+    rendering = viewer.addSurface(window.$3Dmol.SurfaceType.VDW, { opacity: 0.78, colorfunc }, protein);
   } else {
     rendering = null;
-    model.setStyle(protein, { [style]: { radius: 0.19 } });
+    model.setStyle(protein, { [style]: { radius: 0.19, colorfunc } });
   }
   const dna = $('dna-toggle').checked ? structure.dna_chains : [];
   if (dna.length) model.setStyle({ chain: dna }, { stick: { color: '#b7a8f7', radius: 0.16 } });
@@ -276,13 +275,6 @@ export async function renderStructure() {
   }
 }
 
-export async function structureSnapshot() {
-  if (!viewer || !model) throw new Error('The 3D structure is not ready for a snapshot.');
-  await rendering;
-  viewer.render();
-  return viewer.pngURI();
-}
-
 export function initStructure() {
   $('structure-choice').addEventListener('change', loadStructure);
   for (const id of ['structure-color', 'structure-style', 'dna-toggle'])
@@ -299,13 +291,6 @@ export function initStructure() {
     if (viewer && initialView) {
       viewer.setView(initialView);
       viewer.render();
-    }
-  });
-  $('structure-png').addEventListener('click', async () => {
-    try {
-      saveBlob(await structureSnapshot(), 'tp53-structure.png');
-    } catch (error) {
-      toast(error.message, true);
     }
   });
 }

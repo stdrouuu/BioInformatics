@@ -26,7 +26,7 @@ def migrate_english_copy(db):
             error["hint"] = "Add sequences or use the sample data."
         db.execute("UPDATE analysis SET error=? WHERE id=?", (encode(error), row["id"]))
 
-    preset_labels = {accession: label for accession, label, _ in SPECIES}
+    preset_labels = {accession: label for accession, label in SPECIES}
     domain_notes = {item["name"]: item["note"] for item in FEATURES["domains"]}
     hotspot_types = {item["pos"]: item["type"] for item in FEATURES["hotspots"]}
     for row in db.execute("SELECT analysis_id, result FROM alignment"):

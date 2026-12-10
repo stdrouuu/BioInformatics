@@ -133,7 +133,7 @@ def load_blast(db, analysis_id):
 
 
 def demo_blast(sequences):
-    required = {accession for accession, _, _ in SPECIES}
+    required = {accession for accession, _ in SPECIES}
     presets = {item["accession"]: item["organism"] for item in sequences if item["source"] == "preset"}
     example_file = PRESET / "blast_sample.xml"
     if not required.issubset(presets) or not example_file.exists():
@@ -223,7 +223,7 @@ def health():
 
 @router.get("/datasets/preset")
 def preset(database: Db):
-    accessions = {accession for accession, _, _ in SPECIES}
+    accessions = {accession for accession, _ in SPECIES}
     with database.connect() as db:
         records = map(sequence_record, db.execute("SELECT id,payload FROM sequence WHERE source='preset' ORDER BY id"))
         return [
@@ -287,7 +287,7 @@ def create_analysis(payload: AnalysisRequest, database: Db, workspace: Workspace
         }
     if any(i not in records for i in ids):
         raise missing()
-    preset_accessions = {accession for accession, _, _ in SPECIES}
+    preset_accessions = {accession for accession, _ in SPECIES}
     presets = [
         key for key, item in records.items()
         if item["source"] == "preset" and item["accession"] in preset_accessions

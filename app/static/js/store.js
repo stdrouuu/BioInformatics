@@ -2,8 +2,23 @@ export const $ = (id) => document.getElementById(id);
 export const percent = (value, digits = 1) =>
   value == null ? '—' : value.toLocaleString('en-US', { style: 'percent', maximumFractionDigits: digits });
 
+export function organismCommonName(organism) {
+  const commonNames = {
+    'Homo sapiens': 'Manusia',
+    'Mus musculus': 'Mencit',
+    'Rattus norvegicus': 'Tikus',
+    'Bos taurus': 'Sapi',
+    'Pan troglodytes': 'Simpanse',
+    'Canis lupus familiaris': 'Anjing',
+    'Macaca mulatta': 'Monyet rhesus',
+    'Sus scrofa': 'Babi',
+  };
+  return Object.hasOwn(commonNames, organism) ? commonNames[organism] : undefined;
+}
+
 export function sequenceLabel(sequence) {
-  return sequence.label;
+  const organism = sequence.organism || sequence.description?.match(/\[([^\]]+)\]/)?.[1];
+  return organismCommonName(organism) || sequence.label;
 }
 export const classNames = {
   identical: 'Identical across all sequences',
@@ -129,13 +144,4 @@ export async function api(path, { method = 'GET', body, response = 'json' } = {}
     throw new Error(payload?.error?.message || `Permintaan gagal (${result.status}).`);
   }
   return result.status === 204 ? null : result[response]();
-}
-
-export function saveBlob(data, filename) {
-  const url = data instanceof Blob ? URL.createObjectURL(data) : data;
-  const link = el('a', { href: url, download: filename });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  if (data instanceof Blob) setTimeout(() => URL.revokeObjectURL(url), 500);
 }
