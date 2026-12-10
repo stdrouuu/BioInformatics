@@ -1,13 +1,14 @@
 from app.config import DB_PATH, PRESET, STATIC
 from app.core.fasta import read_fasta
 from app.db.database import Database, encode, save_sequence
+from app.db.migrations import migrate_english_copy
 from app.services.pipeline import FEATURES, SPECIES
 
 STRUCTURES = [
     {
         "name": "1TUP",
         "kind": "experimental",
-        "label": "1TUP · Kristal p53–DNA",
+        "label": "1TUP · p53–DNA crystal",
         "filename": "1TUP.pdb",
         "format": "pdb",
         "chain": "B",
@@ -19,7 +20,7 @@ STRUCTURES = [
     {
         "name": "AF-P04637-F1",
         "kind": "alphafold",
-        "label": "AlphaFold · Protein panjang penuh",
+        "label": "AlphaFold · Full-length protein",
         "filename": "AF-P04637-F1.pdb",
         "format": "pdb",
         "chain": "A",
@@ -55,8 +56,9 @@ def seed(database):
         for structure in STRUCTURES:
             if (STATIC / "structures" / structure["filename"]).exists():
                 db.execute("INSERT OR REPLACE INTO structure VALUES (?,?)", (structure["name"], encode(structure)))
+        migrate_english_copy(db)
 
 
 if __name__ == "__main__":
     seed(Database(DB_PATH))
-    print(f"Dataset TP53 siap di {DB_PATH}")
+    print(f"The TP53 dataset is ready at {DB_PATH}")

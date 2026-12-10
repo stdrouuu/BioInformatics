@@ -32,7 +32,7 @@ def test_fasta_metadata_and_normalization():
     assert translate_longest_orf("TTATTTCAT") == ("MK", "-1")
     with pytest.raises(
         AnalysisError,
-        match="Tidak ditemukan",
+        match="No ORF with an ATG start codon was found",
     ):
         translate_longest_orf("CCCCCCCC")
 
@@ -115,5 +115,5 @@ def test_snapshot_validates_png():
     Image.new("RGB", (10, 10), "white").save(buffer, "PNG")
     data = buffer.getvalue()
     assert snapshot(f"data:image/png;base64,{base64.b64encode(data).decode()}") == data
-    with pytest.raises(AnalysisError, match="Snapshot"):
+    with pytest.raises(AnalysisError, match="The snapshot must be a PNG"):
         snapshot("no")

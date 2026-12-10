@@ -97,10 +97,10 @@ def test_upload_validation_compare_and_export(client):
     for heading in [
         "Dataset",
         "BLAST XML",
-        "Multiple Sequence Alignment dan gap",
-        "Konservasi residu dan hotspot",
-        "Perbandingan tiga sekuens",
-        "Kesimpulan",
+        "Multiple sequence alignment and gaps",
+        "Residue conservation and hotspots",
+        "Three-sequence comparison",
+        "Findings",
     ]:
         assert heading in pdf_text
     assert http.post(result_path + "/report").content == report.content

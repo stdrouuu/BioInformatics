@@ -1,27 +1,27 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Bio53 — telusuri protein p53 dari sekuens, alignment, BLAST, konservasi, hingga struktur 3D." />
+    <meta name="description" content="Bio53 — explore p53 proteins through sequences, alignment, BLAST, conservation, and 3D structure." />
     <meta name="theme-color" content="#f5f6f7" />
-    <title>Bio53 · Analisis komparatif protein p53</title>
+    <title>Bio53 · Comparative p53 protein analysis</title>
     <link rel="icon" href="/static/icon.webp?v=2" type="image/webp" sizes="128x128" />
     <link rel="icon" href="/static/favicon.webp?v=2" type="image/webp" sizes="64x64" />
-    <link rel="stylesheet" href="/static/css/app.css?v=59" />
+    <link rel="stylesheet" href="/static/css/app.css?v=60" />
     <script defer src="/static/vendor/3Dmol-min.js"></script>
     <script defer src="/static/vendor/plotly.min.js"></script>
     <script async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" onload="window.lucide?.createIcons()"></script>
-    <script type="module" src="/static/js/main.js?v=47"></script>
+    <script type="module" src="/static/js/main.js?v=48"></script>
   </head>
   <body>
-    <a class="skip" href="#landing-content">Lewati ke konten</a>
+    <a class="skip" href="#landing-content">Skip to content</a>
 <!-- ============================== LANDING ============================== -->
     <div class="landing" id="landing-view">
-      <a class="landing-skip" href="#landing-content">Langsung ke konten</a>
+      <a class="landing-skip" href="#landing-content">Skip to content</a>
       <header class="ltop">
         <div class="wrap">
-          <button class="brand" id="landing-brand" aria-label="Bio53, kembali ke atas">
+          <button class="brand" id="landing-brand" aria-label="Bio53, back to top">
             <span class="brand-mark brand-mark-icon" aria-hidden="true">
               <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
                 <rect x="1" y="1" width="8" height="8" fill="#287fa1" />
@@ -36,25 +36,18 @@
             </span>
             <span class="landing-brand-name">bio<span>53</span></span>
           </button>
-          <nav class="lnav" aria-label="Navigasi landing">
-            <a href="#fitur">Fitur</a><a href="#cara">Cara kerja</a><a href="#metode">Metode &amp; data</a>
+          <nav class="lnav" aria-label="Home navigation">
+            <a href="#fitur">Features</a><a href="#cara">How it works</a><a href="#metode">Methods &amp; data</a>
           </nav>
           <div class="ltop-actions">
-            <div class="lang-switch" id="landing-language" hidden>
-              <button class="lang-trigger" id="landing-lang-trigger" type="button" aria-label="Pilih bahasa" aria-expanded="false" aria-haspopup="true"><i data-lucide="globe" aria-hidden="true"></i></button>
-              <div class="lang-menu" id="landing-lang-menu" hidden>
-                <button class="lang-option" type="button" data-language="id">Indonesia</button>
-                <button class="lang-option" type="button" data-language="en">English</button>
-              </div>
-            </div>
-            <button class="btn primary" id="landing-enter">Buka Ruang Kerja</button>
+            <button class="btn primary" id="landing-enter">Open Workspace</button>
           </div>
-          <button class="icon-btn menu-btn" id="landing-menu-btn" aria-label="Buka menu" aria-controls="landing-menu" aria-expanded="false">
+          <button class="icon-btn menu-btn" id="landing-menu-btn" aria-label="Open menu" aria-controls="landing-menu" aria-expanded="false">
             <i data-lucide="menu" aria-hidden="true"></i>
           </button>
           <div id="landing-menu" class="lmenu" inert>
-            <nav aria-label="Menu seluler">
-              <a href="#fitur">Fitur</a><a href="#cara">Cara kerja</a><a href="#metode">Metode &amp; data</a>
+            <nav aria-label="Mobile menu">
+              <a href="#fitur">Features</a><a href="#cara">How it works</a><a href="#metode">Methods &amp; data</a>
             </nav>
           </div>
         </div>
@@ -65,16 +58,15 @@
           <div id="genome-orbit" aria-hidden="true"></div>
           <div class="wrap hero-grid">
             <div class="hero-content">
-              <h1>Telusuri protein <em>p53</em> dari sekuens hingga struktur 3D<span class="hero-period">.</span></h1>
+              <h1>Explore protein <em>p53</em> from sequence to 3D structure<span class="hero-period">.</span></h1>
               <p class="lede">
-                Unggah sekuens, jalankan alignment lokal, periksa BLAST, gap dan konservasi, lalu hubungkan temuan
-                dengan struktur protein — semuanya dalam satu ruang kerja yang terbuka tanpa akun.
+                Upload sequences, run local alignment, inspect BLAST, gaps, and conservation, then connect findings to protein structure — all in an open workspace with no account required.
               </p>
               <div class="hero-cta">
                 <button class="btn primary demo-button" id="landing-demo">
                   <i data-lucide="play" aria-hidden="true"></i> Try TP53 Demo Study
                 </button>
-                <a class="btn hero-secondary" href="#cara">Pelajari caranya <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+                <a class="btn hero-secondary" href="#cara">How it works <i data-lucide="arrow-right" aria-hidden="true"></i></a>
               </div>
             </div>
           </div>
@@ -95,122 +87,125 @@
         <section class="wrap" id="fitur">
           <article class="feature" id="f-align">
             <div class="feature-copy">
-              <h2>Alignment &amp; analisis gap</h2>
+              <h2>Alignment &amp; gap analysis</h2>
               <p>
-                Sekuens protein disejajarkan dengan MAFFT atau Center-star dari Biopython, kolom demi kolom. Kolom identik
-                ditandai hijau, gap ditandai amber, dan setiap kolom dapat diperiksa pada kanvas alignment.
+                Protein sequences are aligned with MAFFT or Biopython Center-star, column by column. Identical columns are marked green, gaps amber, and every column can be inspected on the alignment canvas.
               </p>
               <ul>
-                <li><i data-lucide="check" aria-hidden="true"></i>Koordinat residu asli dipertahankan</li>
-                <li><i data-lucide="check" aria-hidden="true"></i>Cari dan lompat ke nomor kolom mana pun</li>
-                <li><i data-lucide="check" aria-hidden="true"></i>Ekspor kanvas alignment sebagai PNG</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Original residue coordinates are preserved</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Search and jump to any column</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Export the alignment canvas as PNG</li>
               </ul>
-              <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+              <button type="button" class="feature-link" data-goto="analysis">Explore in workspace <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
-            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/alignment.webp" alt="Kanvas alignment protein p53" width="1600" height="1110" loading="lazy" /></div>
+            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/alignment.webp" alt="p53 protein alignment canvas" width="1600" height="1110" loading="lazy" /></div>
           </article>
 
           <article class="feature" id="f-summary">
             <div class="feature-copy">
-              <h2>Ringkasan analisis</h2>
+              <h2>Analysis summary</h2>
               <p>
-                Lihat jumlah sekuens, panjang alignment, proporsi kolom identik, dan identitas domain pengikat DNA dalam satu halaman.
+                See the sequence count, alignment length, share of identical columns, and DNA-binding domain identity in one view.
               </p>
               <ul>
-                <li><i data-lucide="check" aria-hidden="true"></i>Pasangan sekuens dengan identitas tertinggi</li>
-                <li><i data-lucide="check" aria-hidden="true"></i>Komposisi kolom alignment</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Sequence pairs with the highest identity</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Alignment column composition</li>
               </ul>
-              <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+              <button type="button" class="feature-link" data-goto="analysis">Explore in workspace <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
-            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/summary-live.webp?v=3" alt="Tab ringkasan analisis di ruang kerja Bio53" width="1584" height="1110" loading="lazy" /></div>
+            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/summary-live.webp?v=3" alt="Analysis summary tab in the Bio53 workspace" width="1584" height="1110" loading="lazy" /></div>
           </article>
 
           <article class="feature" id="f-conservation">
             <div class="feature-copy">
-              <h2>Grafik konservasi</h2>
-              <p>Ikuti skor konservasi dan fraksi gap per kolom untuk menemukan bagian protein yang terjaga.</p>
+              <h2>Conservation chart</h2>
+              <p>Follow per-column conservation scores and gap fractions to identify conserved regions of the protein.</p>
               <ul>
-                <li><i data-lucide="check" aria-hidden="true"></i>Pilih metrik dan ambang konservasi</li>
-                <li><i data-lucide="check" aria-hidden="true"></i>Petakan hotspot kanker dan domain protein</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Choose a conservation metric and threshold</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Locate cancer hotspots and protein domains</li>
               </ul>
-              <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+              <button type="button" class="feature-link" data-goto="analysis">Explore in workspace <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
-            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/conservation.webp" alt="Tab grafik konservasi di ruang kerja Bio53" width="1600" height="1110" loading="lazy" /></div>
+            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/conservation.webp" alt="Conservation chart tab in the Bio53 workspace" width="1600" height="1110" loading="lazy" /></div>
           </article>
 
           <article class="feature" id="f-structure">
             <div class="feature-copy">
-              <h2>Struktur 3D 1TUP &amp; AlphaFold</h2>
+              <h2>3D structure: 1TUP &amp; AlphaFold</h2>
               <p>
-                Putar kompleks inti p53–DNA 1TUP atau model AlphaFold P04637 di penampil WebGL. Pilih kolom
-                alignment untuk menyorot residu yang terpetakan pada struktur.
+                View the 1TUP p53–DNA core complex or the P04637 AlphaFold model in the WebGL viewer. Select an alignment column to highlight mapped residues in the structure.
               </p>
               <ul>
-                <li><i data-lucide="check" aria-hidden="true"></i>Protein dan DNA dapat diputar dalam 3D</li>
-                <li><i data-lucide="check" aria-hidden="true"></i>Pewarnaan konservasi, domain, dan pLDDT</li>
-                <li><i data-lucide="check" aria-hidden="true"></i>Hotspot kanker ditampilkan sebagai penanda</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Rotate protein and DNA in 3D</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Color by conservation, domain, and pLDDT</li>
+                <li><i data-lucide="check" aria-hidden="true"></i>Cancer hotspots are shown as markers</li>
               </ul>
-              <button type="button" class="feature-link" data-goto="analysis">Jelajahi di ruang kerja <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+              <button type="button" class="feature-link" data-goto="analysis">Explore in workspace <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </div>
-            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/structure-live.webp?v=2" alt="Tab struktur 3D dengan model AlphaFold p53 di ruang kerja Bio53" width="1600" height="1110" loading="lazy" /></div>
+            <div class="feature-visual"><img class="feature-screenshot" src="/static/img/features/structure-live.webp?v=2" alt="3D structure tab showing the AlphaFold p53 model in the Bio53 workspace" width="1600" height="1110" loading="lazy" /></div>
           </article>
 
 
         </section>
 
         <section class="wrap steps" id="cara">
-          <h2>Dari berkas FASTA hingga analisis</h2>
+          <h2>From FASTA files to analysis</h2>
           <ol class="steps-grid" role="list">
             <li class="step">
-              <span class="step-ico"><i data-lucide="upload" aria-hidden="true"></i></span>
-              <h3>Unggah data</h3>
-              <p>Masukkan FASTA protein, DNA, aligned FASTA, atau hasil blastp XML. Berkas divalidasi sebelum disimpan.</p>
+              <span class="step-ico"><i data-lucide="layers" aria-hidden="true"></i></span>
+              <h3>Choose a mode</h3>
+              <p>Choose Demo to explore five TP53 proteins, or choose New Project to use your own sequences.</p>
             </li>
             <li class="step">
-              <span class="step-ico"><i data-lucide="layers" aria-hidden="true"></i></span>
-              <h3>Pilih mode</h3>
-              <p>Gunakan lima protein TP53 atau tambahkan sekuens di halaman Data untuk dipilih dalam analisis.</p>
+              <span class="step-ico"><i data-lucide="upload" aria-hidden="true"></i></span>
+              <h3>Add sequences</h3>
+              <p>If you chose New Project, add protein FASTA, DNA FASTA, or aligned FASTA on the Data page.</p>
             </li>
             <li class="step">
               <span class="step-ico"><i data-lucide="activity" aria-hidden="true"></i></span>
-              <h3>Jalankan analisis</h3>
-              <p>Jalankan alignment atau gunakan MSA unggahan, lalu tinjau identitas, konservasi, gap, dan perbandingan triplet.</p>
+              <h3>Run analysis</h3>
+              <p>Align your sequences or use an existing multiple sequence alignment (MSA).</p>
+            </li>
+            <li class="step">
+              <span class="step-ico"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span>
+              <h3>View results</h3>
+              <p>Review identity, conservation, gaps, and triplet comparisons.</p>
             </li>
           </ol>
         </section>
 
         <section class="wrap alignment-methods" id="metode" aria-labelledby="methods-heading">
-          <h2 id="methods-heading">Metode alignment</h2>
+          <h2 id="methods-heading">Alignment methods</h2>
           <div class="method-description">
             <ul class="method-routes" role="list">
               <li>
                 <h3>Center-star</h3>
                 <p class="method-tool"><code>Biopython PairwiseAligner · BLOSUM62</code></p>
-                <p>Metode pada demo TP53 dan cadangan saat MAFFT gagal. Setiap pasangan sekuens diberi skor dengan alignment global.</p>
-                <p><strong>Skor substitusi.</strong> BLOSUM62 memberi skor untuk setiap pasangan asam amino.</p>
-                <p><strong>Penalti gap.</strong> Membuka gap bernilai −10 dan memperpanjangnya bernilai −0,5 per posisi tambahan.</p>
+                <p>Used in the TP53 demo and as a fallback when MAFFT fails. Each sequence pair is scored using global alignment.</p>
+                <p><strong>Substitution scores.</strong> BLOSUM62 scores each pair of amino acids.</p>
+                <p><strong>Gap penalties.</strong> Opening a gap costs 10 points, and each additional gap position costs 0.5 points.</p>
               </li>
               <li>
                 <h3>MAFFT</h3>
                 <p class="method-tool"><code>MAFFT --amino --auto</code></p>
-                <p>Pilihan pertama untuk alignment baru dalam mode Otomatis. MAFFT memilih strategi alignment berdasarkan data input.</p>
-                <p>Workspace mengirim sekuens sebagai FASTA protein ke MAFFT. Jika program tidak tersedia, gagal, atau melewati batas 60 detik, workspace beralih ke Center-star.</p>
+                <p>The first choice for new alignments in Auto mode. MAFFT selects an alignment strategy based on the input.</p>
+                <p>The workspace sends protein sequences to MAFFT in FASTA format. If MAFFT is unavailable, fails, or exceeds the 60-second limit, the workspace switches to Center-star.</p>
               </li>
             </ul>
           </div>
           <div class="method-illustration">
             <div class="method-engine">
-              <h3><i data-lucide="git-merge" aria-hidden="true"></i><span>Cara kerja Center-star</span></h3>
+              <h3><i data-lucide="git-merge" aria-hidden="true"></i><span>How Center-star works</span></h3>
               <ol class="method-flow" role="list">
-                <li><span class="method-node"><i data-lucide="grid-2x2" aria-hidden="true"></i></span><span>Skor tiap pasangan</span></li>
-                <li><span class="method-node"><i data-lucide="target" aria-hidden="true"></i></span><span>Pilih sekuens dengan total skor tertinggi</span></li>
-                <li><span class="method-node"><i data-lucide="layers" aria-hidden="true"></i></span><span>Sejajarkan semua sekuens ke pusat</span></li>
+                <li><span class="method-node"><i data-lucide="grid-2x2" aria-hidden="true"></i></span><span>Score every pair</span></li>
+                <li><span class="method-node"><i data-lucide="target" aria-hidden="true"></i></span><span>Choose the sequence with the highest total score</span></li>
+                <li><span class="method-node"><i data-lucide="layers" aria-hidden="true"></i></span><span>Align all sequences to the center</span></li>
               </ol>
-              <p>Posisi sisipan pada sekuens pusat menjadi acuan untuk menggabungkan hasil pairwise. Pada tiap posisi, workspace mengikuti panjang sisipan terpanjang dan mengisi ruang yang tersisa dengan gap.</p>
+              <p>Insertion positions relative to the center sequence guide how the pairwise alignments are merged. At each position, the longest insertion sets the width, and shorter insertions are padded with gaps.</p>
             </div>
             <div class="method-validation">
               <i data-lucide="check-circle-2" aria-hidden="true"></i>
-              <p><strong>Validasi hasil.</strong> FASTA protein yang sudah sejajar harus memiliki panjang baris yang sama. Untuk setiap metode, workspace memeriksa bahwa residu tanpa gap tetap sama dengan input, lalu membuang kolom yang seluruhnya berisi gap.</p>
+              <p><strong>Result validation.</strong> Prealigned protein FASTA must have rows of equal length. For every method, the workspace checks that ungapped residues match the inputs, then removes columns that contain only gaps.</p>
             </div>
           </div>
         </section>
@@ -233,15 +228,15 @@
       <footer class="lfooter">
         <div class="wrap">
           <div class="footer-contact">
-            <h2>Jelajahi protein p53 bersama Bio53.</h2>
+            <h2>Explore p53 proteins with Bio53.</h2>
             <div class="footer-contacts">
               <div>
-                <h3><i></i>Mulai eksplorasi</h3>
-                <button class="demo-button" id="footer-demo" type="button">Buka studi demo TP53 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+                <h3><i></i>Start exploring</h3>
+                <button class="demo-button" id="footer-demo" type="button">Open the TP53 demo <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
               </div>
               <div>
-                <h3><i></i>Gunakan data sendiri</h3>
-                <button id="footer-enter" type="button">Buka ruang kerja <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+                <h3><i></i>Use your own data</h3>
+                <button id="footer-enter" type="button">Open workspace <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
               </div>
             </div>
           </div>
@@ -261,7 +256,7 @@
               </span>bio53
             </a>
             <div class="footer-meta">
-              <span class="footer-copyright">© 2026 Bio53 · Analisis komparatif protein p53</span>
+              <span class="footer-copyright">© 2026 Bio53 · Comparative p53 protein analysis</span>
             </div>
           </div>
         </div>
@@ -271,34 +266,27 @@
     <!-- ============================== WORKSPACE ============================== -->
     <div class="shell" id="app-view" hidden>
       <header class="ws-top">
-        <button class="icon-btn mobile-menu" id="mobile-menu" aria-label="Buka navigasi" aria-expanded="false">
+        <button class="icon-btn mobile-menu" id="mobile-menu" aria-label="Open navigation" aria-expanded="false">
           <i data-lucide="menu" aria-hidden="true"></i>
         </button>
         <div class="workspace-breadcrumb">
-          <button class="icon-btn rail-toggle" id="rail-toggle" aria-label="Perluas sidebar" aria-expanded="false">
+          <button class="icon-btn rail-toggle" id="rail-toggle" aria-label="Expand sidebar" aria-expanded="false">
             <i data-lucide="panel-left-open" aria-hidden="true"></i>
           </button>
-          <span>Ruang kerja</span><span aria-hidden="true">/</span><strong id="breadcrumb-page">Mulai dari sini</strong>
+          <span>Workspace</span><span aria-hidden="true">/</span><strong id="breadcrumb-page">Get started</strong>
         </div>
         <div class="top-right">
-          <div class="lang-switch" id="workspace-language" hidden>
-            <button class="lang-trigger" id="workspace-lang-trigger" type="button" aria-label="Pilih bahasa" aria-expanded="false" aria-haspopup="true"><i data-lucide="globe" aria-hidden="true"></i></button>
-            <div class="lang-menu" id="workspace-lang-menu" hidden>
-              <button class="lang-option" type="button" data-language="id">Indonesia</button>
-              <button class="lang-option" type="button" data-language="en">English</button>
-            </div>
-          </div>
           <span class="database-status is-online" role="status">
-            <i data-lucide="database" aria-hidden="true"></i> SQLite aktif
+            <i data-lucide="database" aria-hidden="true"></i> SQLite active
           </span>
           <span class="workspace-demo-label" id="workspace-demo-label" hidden>
-            <i data-lucide="flask-conical" aria-hidden="true"></i>Studi demo
+            <i data-lucide="flask-conical" aria-hidden="true"></i>Demo study
           </span>
         </div>
       </header>
 
       <aside class="ws-rail" id="ws-rail">
-        <button class="rail-brand" id="rail-brand" aria-label="Kembali ke halaman pembuka" title="Kembali ke halaman pembuka">
+        <button class="rail-brand" id="rail-brand" aria-label="Back to home" title="Back to home">
           <span class="brand-mark" aria-hidden="true">
             <svg class="brand-mark-icon" width="27" height="27" viewBox="0 0 32 32" fill="none">
               <rect x="1" y="1" width="8" height="8" fill="#287fa1" />
@@ -313,49 +301,49 @@
           </span>
           <span>bio53</span>
         </button>
-        <div class="rail-section-label">Ruang kerja</div>
-        <button class="rail-btn on" data-page="start" aria-current="page" aria-label="Mulai dari sini" title="Mulai dari sini">
-          <i data-lucide="compass" aria-hidden="true"></i><span>Mulai dari sini</span>
+        <div class="rail-section-label">Workspace</div>
+        <button class="rail-btn on" data-page="start" aria-current="page" aria-label="Get started" title="Get started">
+          <i data-lucide="compass" aria-hidden="true"></i><span>Get started</span>
         </button>
-        <button class="rail-btn" data-page="projects" aria-label="Proyek" title="Proyek">
-          <i data-lucide="folder-open" aria-hidden="true"></i><span>Proyek</span>
+        <button class="rail-btn" data-page="projects" aria-label="Projects" title="Projects">
+          <i data-lucide="folder-open" aria-hidden="true"></i><span>Projects</span>
         </button>
         <button class="rail-btn" data-page="data" aria-label="Data" title="Data">
           <i data-lucide="database" aria-hidden="true"></i><span>Data</span>
         </button>
-        <button class="rail-btn" data-page="analysis" aria-label="Analisis" title="Analisis">
-          <i data-lucide="activity" aria-hidden="true"></i><span>Analisis</span>
+        <button class="rail-btn" data-page="analysis" aria-label="Analysis" title="Analysis">
+          <i data-lucide="activity" aria-hidden="true"></i><span>Analysis</span>
         </button>
         <span class="rail-sep"></span>
-        <button class="rail-btn rail-end" id="rail-back" aria-label="Kembali ke halaman pembuka" title="Kembali ke halaman pembuka">
+        <button class="rail-btn rail-end" id="rail-back" aria-label="Back to home" title="Back to home">
           <i data-lucide="arrow-left" aria-hidden="true"></i>
         </button>
       </aside>
-      <button class="backdrop" id="rail-backdrop" aria-label="Tutup navigasi"></button>
+      <button class="backdrop" id="rail-backdrop" aria-label="Close navigation"></button>
 
       <main class="ws-main">
         <div class="page-head">
           <div class="head-copy">
             <div class="page-title">
-              <h1 id="page-heading">Mulai dari sini</h1>
+              <h1 id="page-heading">Get started</h1>
               <span id="analysis-project-name" class="analysis-project-name" hidden></span>
             </div>
-            <p id="page-subtitle">Mulai analisis protein p53 atau kelola data Anda.</p>
+            <p id="page-subtitle">Start a p53 protein analysis or manage your data.</p>
           </div>
           <div class="head-actions">
-            <button class="btn danger" id="projects-delete-all" type="button" hidden><i data-lucide="trash-2" aria-hidden="true"></i> Hapus semua proyek</button>
-            <button class="btn primary" id="projects-new" type="button" hidden><i data-lucide="plus" aria-hidden="true"></i> Proyek baru</button>
+            <button class="btn danger" id="projects-delete-all" type="button" hidden><i data-lucide="trash-2" aria-hidden="true"></i> Delete all projects</button>
+            <button class="btn primary" id="projects-new" type="button" hidden><i data-lucide="plus" aria-hidden="true"></i> New project</button>
             <button class="btn" id="edit-project" type="button" hidden>
-              <i data-lucide="pencil" aria-hidden="true"></i> Ubah nama
+              <i data-lucide="pencil" aria-hidden="true"></i> Rename
             </button>
             <button class="btn" id="new-analysis" type="button" hidden>
-              <i data-lucide="plus" aria-hidden="true"></i> Analisis baru
+              <i data-lucide="plus" aria-hidden="true"></i> New analysis
             </button>
           </div>
         </div>
         <div class="error" id="app-error" role="alert" hidden>
           <span id="app-error-text"></span>
-          <button class="icon-btn" id="app-error-close" aria-label="Tutup pesan"><i data-lucide="x" aria-hidden="true"></i></button>
+          <button class="icon-btn" id="app-error-close" aria-label="Dismiss message"><i data-lucide="x" aria-hidden="true"></i></button>
         </div>
 
         <!-- START -->
@@ -364,13 +352,13 @@
             <div class="card-body start-actions">
               <button class="start-action start-action-demo demo-button" id="start-demo" type="button">
                 <span class="start-icon"><i data-lucide="flask-conical" aria-hidden="true"></i></span>
-                <strong>Coba Studi Demo TP53</strong>
-                <small>Lima protein p53, hasil alignment yang sudah dihitung</small>
+                <strong>Try the TP53 Demo Study</strong>
+                <small>Five p53 proteins with a precomputed alignment</small>
               </button>
               <button class="start-action" id="start-new" type="button">
                 <span class="start-icon"><i data-lucide="plus" aria-hidden="true"></i></span>
-                <strong>Buat proyek baru</strong>
-                <small>Beri nama proyek, lalu tambahkan dataset di halaman Data</small>
+                <strong>Create a project</strong>
+                <small>Name your project, then add your dataset on the Data page</small>
               </button>
             </div>
           </section>
@@ -389,14 +377,18 @@
             <div class="stack" id="dataset-panel">
               <section class="card">
                 <header class="card-head">
-                  <div><h2 id="dataset-title">Sekuens protein</h2><p>Periksa sumber data sebelum membandingkan sekuens.</p></div>
+                  <div><h2 id="dataset-title">Protein sequences</h2><p>Review data sources before comparing sequences.</p></div>
                 </header>
                 <div class="card-body stack">
-                  <div class="table-wrap" id="dataset-table"><p class="muted padded">Memuat dataset…</p></div>
-                  <div class="source-note"><span class="dot purple"></span> P04637 manusia menjadi acuan koordinat DBD dan hotspot.</div>
+                  <div class="table-wrap" id="dataset-table"><p class="muted padded">Loading dataset…</p></div>
+                  <div class="source-note"><span class="dot purple"></span> Human P04637 is the reference for DBD and hotspot coordinates.</div>
                   <div class="controls demo-analysis-controls" id="demo-analysis-controls" hidden>
                     <span class="muted" id="selection-count" aria-live="polite"></span>
-                    <button class="btn primary" id="run-analysis" type="button"><i data-lucide="play" aria-hidden="true"></i> Jalankan analisis</button>
+                    <button class="btn primary" id="run-analysis" type="button"><i data-lucide="play" aria-hidden="true"></i> Run analysis</button>
+                  </div>
+                  <div class="run-state" id="run-state" hidden>
+                    <progress aria-label="Analysis progress" id="run-progress" max="3" value="0"></progress>
+                    <span id="run-message" role="status" aria-live="polite"></span>
                   </div>
                 </div>
               </section>
@@ -404,30 +396,29 @@
             <div class="stack" id="data-upload-panel">
               <section class="card">
                 <header class="card-head">
-                  <div><h2>Tambah sekuens</h2><p>Seret berkas FASTA ke sini atau tempel teks FASTA.</p></div>
-                  <button class="btn sm" id="glossary-open" type="button"><i data-lucide="circle-help" aria-hidden="true"></i> Glosarium</button>
+                  <div><h2>Add sequences</h2><p>Drop a FASTA file here or paste FASTA text.</p></div>
                 </header>
                 <div class="card-body stack">
-                  <label class="field">Tipe sekuens
+                  <label class="field">Sequence type
                     <select id="molecule">
-                      <option value="auto">Deteksi otomatis</option>
+                      <option value="auto">Auto-detect</option>
                       <option value="protein">Protein</option>
                       <option value="dna">DNA → protein (ORF)</option>
                     </select>
                   </label>
-                  <div class="dropzone fasta-drop" id="fasta-drop" role="button" tabindex="0" aria-label="Pilih atau seret berkas FASTA">
+                  <div class="dropzone fasta-drop" id="fasta-drop" role="button" tabindex="0" aria-label="Choose or drop a FASTA file">
                     <span class="drop-icon"><i data-lucide="upload" aria-hidden="true"></i></span>
-                    <strong>Unggah berkas FASTA</strong>
-                    <span>Seret berkas ke sini atau <b>pilih berkas</b></span>
-                    <small>.fasta · .fa · .faa · .fna · .fas · .txt · Maks. 5 MiB</small>
+                    <strong>Upload a FASTA file</strong>
+                    <span>Drag a file here or <b>browse</b></span>
+                    <small>.fasta · .fa · .faa · .fna · .fas · .txt · Max. 5 MiB</small>
                   </div>
                   <input type="file" id="fasta-file" accept=".fasta,.fa,.faa,.fna,.fas,.txt" hidden />
-                  <label class="field" for="fasta-text">Atau tempel teks FASTA
+                  <label class="field" for="fasta-text">Or paste FASTA text
                     <textarea id="fasta-text" rows="8" spellcheck="false" placeholder=">sp|P04637|P53_HUMAN OS=Homo sapiens GN=TP53&#10;MEEPQSDPSVEPPLSQETFSD...&#10;>sp|Q9TUB2|P53_PIG OS=Sus scrofa GN=TP53&#10;MEESQSELGVEPPLSQETFSDLWKLL..." ></textarea>
                   </label>
                   <div class="controls">
-                    <button class="btn" id="fasta-text-submit" type="button"><i data-lucide="plus" aria-hidden="true"></i> Tambahkan FASTA</button>
-                    <button class="btn primary" id="data-load-demo" type="button"><i data-lucide="play" aria-hidden="true"></i> Jalankan analisis</button>
+                    <button class="btn" id="fasta-text-submit" type="button"><i data-lucide="plus" aria-hidden="true"></i> Add FASTA</button>
+                    <button class="btn primary" id="data-load-demo" type="button"><i data-lucide="play" aria-hidden="true"></i> Run analysis</button>
                   </div>
                   <p id="data-upload-message" class="inline-message" role="status" hidden></p>
                 </div>
@@ -443,59 +434,58 @@
             <div class="card-body">
               <div class="sequence-panel">
                 <div class="sequence-panel-head">
-                  <div><h2>Pilih sekuens</h2><p class="muted">Minimal tiga sekuens per alignment.</p></div>
+                  <div><h2>Select sequences</h2><p class="muted">Each alignment requires at least three sequences.</p></div>
                 </div>
-                <div class="checks" id="sequence-options" aria-label="Pilih sekuens untuk analisis"></div>
-                <div class="sequence-legend" id="sequence-source-legend" aria-label="Keterangan jenis sekuens" hidden>
-                  <span><i class="dataset-dot" aria-hidden="true"></i>Dataset TP53</span>
-                  <span><i class="upload-dot" aria-hidden="true"></i>Unggahan</span>
+                <div class="checks" id="sequence-options" aria-label="Select sequences for analysis"></div>
+                <div class="sequence-legend" id="sequence-source-legend" aria-label="Sequence source legend" hidden>
+                  <span><i class="dataset-dot" aria-hidden="true"></i>TP53 dataset</span>
+                  <span><i class="upload-dot" aria-hidden="true"></i>Uploads</span>
                 </div>
                 <p id="upload-message" class="inline-message" role="status" hidden></p>
                 <div class="sequence-panel-footer">
-                  <span class="muted" id="selection-summary" aria-live="polite">5 dari 5 sekuens dipilih</span>
-                  <button id="run-analysis-on-page" type="button" class="btn primary"><i data-lucide="rotate-cw" aria-hidden="true"></i> Jalankan ulang</button>
+                  <span class="muted" id="selection-summary" aria-live="polite">5 of 5 sequences selected</span>
+                  <button id="run-analysis-on-page" type="button" class="btn primary"><i data-lucide="rotate-cw" aria-hidden="true"></i> Rerun analysis</button>
+                </div>
+                <div class="run-state" id="rerun-state" hidden>
+                  <progress aria-label="Analysis rerun progress" id="rerun-progress" max="3" value="0"></progress>
+                  <span id="rerun-message" role="status" aria-live="polite"></span>
                 </div>
               </div>
             </div>
           </section>
-
-          <div class="run-state" id="run-state" hidden>
-            <progress aria-label="Kemajuan analisis" id="run-progress" max="4" value="0"></progress>
-            <span id="run-message" role="status"></span>
-          </div>
 
           <section class="card" id="analysis-empty">
             <div class="project-empty analysis-empty-state">
               <span class="project-empty-icon"><i data-lucide="activity" aria-hidden="true"></i></span>
               <div>
-                <h3>Belum ada hasil analisis</h3>
-                <p>Pilih sumber data lalu jalankan analisis untuk melihat ringkasan, BLAST, alignment, konservasi, struktur 3D, dan perbandingan triplet.</p>
+                <h3>No analysis results yet</h3>
+                <p>Choose a data source and run an analysis to see the summary, BLAST hits, alignment, conservation, 3D structure, and triplet comparison.</p>
               </div>
             </div>
           </section>
 
           <div id="analysis-results" hidden>
-            <div class="tabs" id="analysis-tabs" role="tablist" aria-label="Bagian analisis">
-              <button type="button" class="active" data-tab="summary" role="tab" aria-selected="true">Ringkasan</button>
+            <div class="tabs" id="analysis-tabs" role="tablist" aria-label="Analysis sections">
+              <button type="button" class="active" data-tab="summary" role="tab" aria-selected="true">Summary</button>
               <button type="button" data-tab="blast" role="tab" aria-selected="false">BLAST</button>
-              <button type="button" data-tab="alignment" role="tab" aria-selected="false">Penjajaran &amp; Celah</button>
-              <button type="button" data-tab="conservation" role="tab" aria-selected="false">Konservasi</button>
-              <button type="button" data-tab="structure" role="tab" aria-selected="false">Struktur 3D</button>
-              <button type="button" data-tab="triplet" role="tab" aria-selected="false">Perbandingan</button>
+              <button type="button" data-tab="alignment" role="tab" aria-selected="false">Alignment &amp; Gaps</button>
+              <button type="button" data-tab="conservation" role="tab" aria-selected="false">Conservation</button>
+              <button type="button" data-tab="structure" role="tab" aria-selected="false">3D Structure</button>
+              <button type="button" data-tab="triplet" role="tab" aria-selected="false">Comparison</button>
             </div>
 
             <div class="tab-panel" id="tab-summary" data-tab="summary" role="tabpanel">
               <div class="metrics" id="summary-metrics"></div>
               <section class="card">
                 <header class="card-head">
-                  <div><h2>Identitas pasangan</h2><p>Berdasarkan identitas residu.</p></div>
+                  <div><h2>Pairwise identity</h2><p>Based on residue identity.</p></div>
                 </header>
                 <div class="card-body stack" id="summary-pairs"></div>
               </section>
               <div class="grid-2e">
                 <section class="card">
                   <header class="card-head">
-                    <div><h2>Komposisi kolom alignment</h2><p>Sebaran kolom identik, bervariasi, dan gap.</p></div>
+                    <div><h2>Alignment column composition</h2><p>Distribution of identical, variable, and gapped columns.</p></div>
                   </header>
                   <div class="card-body donut-wrap">
                     <div class="donut3" id="summary-donut"></div>
@@ -504,22 +494,22 @@
                 </section>
                 <section class="card">
                   <header class="card-head">
-                    <div><h2>Jendela konservasi</h2><p>Rentang kolom yang melampaui ambang identitas.</p></div>
+                    <div><h2>Conserved regions</h2><p>Column ranges above the identity threshold.</p></div>
                   </header>
                   <div class="card-body stack">
-                    <div class="seg" role="group" aria-label="Ambang konservasi">
+                    <div class="seg" role="group" aria-label="Conservation threshold">
                       <button type="button" data-summary-threshold="0.8" aria-pressed="true">80%</button>
                       <button type="button" data-summary-threshold="0.7" aria-pressed="false">70%</button>
                       <button type="button" data-summary-threshold="0.6" aria-pressed="false">60%</button>
                     </div>
                     <div class="gap-list" id="summary-windows"></div>
-                    <button class="btn text sm" id="summary-to-conservation" type="button">Periksa di konservasi <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+                    <button class="btn text sm" id="summary-to-conservation" type="button">View in Conservation <i data-lucide="arrow-right" aria-hidden="true"></i></button>
                   </div>
                 </section>
               </div>
               <section class="card">
                 <header class="card-head">
-                  <div><h2>Temuan utama</h2><p>Interpretasi otomatis dari hasil alignment.</p></div>
+                  <div><h2>Key findings</h2><p>Automated interpretation of the alignment results.</p></div>
                 </header>
                 <div class="card-body stack" id="summary-insights"></div>
               </section>
@@ -528,19 +518,19 @@
             <div class="tab-panel" id="tab-blast" data-tab="blast" role="tabpanel" hidden>
               <section class="card">
                 <header class="card-head">
-                  <div><h2 id="blast-heading">Hasil pencarian homolog</h2><p id="blast-meta" class="muted"></p></div>
-                  <button type="button" id="blast-upload" class="btn sm"><i data-lucide="upload" aria-hidden="true"></i> Unggah XML</button>
+                  <div><h2 id="blast-heading">Homolog search results</h2><p id="blast-meta" class="muted"></p></div>
+                  <button type="button" id="blast-upload" class="btn sm"><i data-lucide="upload" aria-hidden="true"></i> Upload XML</button>
                 </header>
                 <input type="file" id="blast-file" accept=".xml" hidden />
                 <div class="card-body stack" id="blast-drop">
                   <div class="toolbar" id="blast-filters">
                     <label>Query<select id="blast-query"></select></label>
-                    <label>Cari organisme atau aksesi<input id="blast-filter" type="search" placeholder="Contoh: P04637" /></label>
-                    <label>Urutkan
+                    <label>Search by organism or accession<input id="blast-filter" type="search" placeholder="Example: P04637" /></label>
+                    <label>Sort by
                       <select id="blast-sort">
                         <option value="evalue">E-value</option>
-                        <option value="identity_pct">Identitas</option>
-                        <option value="query_cover">Cakupan</option>
+                        <option value="identity_pct">Identity</option>
+                        <option value="query_cover">Coverage</option>
                       </select>
                     </label>
                   </div>
@@ -553,9 +543,9 @@
             <div class="tab-panel" id="tab-alignment" data-tab="alignment" role="tabpanel" hidden>
               <section class="card">
                 <header class="card-head">
-                  <div><h2>Penjajaran multisekuens</h2><p id="msa-meta" class="muted"></p></div>
+                  <div><h2>Multiple sequence alignment</h2><p id="msa-meta" class="muted"></p></div>
                   <div class="head-actions">
-                    <button type="button" id="msa-upload" class="btn sm"><i data-lucide="upload" aria-hidden="true"></i> Unggah MSA</button>
+                    <button type="button" id="msa-upload" class="btn sm"><i data-lucide="upload" aria-hidden="true"></i> Upload MSA</button>
                     <button type="button" id="msa-png" class="btn sm"><i data-lucide="download" aria-hidden="true"></i> PNG</button>
                   </div>
                 </header>
@@ -563,41 +553,41 @@
                 <div class="card-body stack">
                   <p id="msa-message" class="inline-message" role="status" hidden></p>
                   <div class="toolbar">
-                    <label>Warna
+                    <label>Color
                       <select id="msa-palette">
-                        <option value="chemical">Kelas asam amino</option>
-                        <option value="difference">Perbedaan dari konsensus</option>
-                        <option value="clustal">Palet Clustal</option>
+                        <option value="chemical">Amino acid class</option>
+                        <option value="difference">Differences from consensus</option>
+                        <option value="clustal">Clustal palette</option>
                       </select>
                     </label>
-                    <label>Koordinat<select id="coord-mode"></select></label>
+                    <label>Coordinates<select id="coord-mode"></select></label>
                   </div>
                   <div class="msa-viewer" id="alignment">
                     <div id="msa-labels" class="msa-labels"></div>
                     <div class="msa-scroll" id="msa-scroll">
                       <div id="msa-track">
-                        <canvas id="msa-canvas" tabindex="0" role="img" aria-label="Alignment interaktif. Gunakan panah kiri dan kanan untuk memilih kolom."></canvas>
+                        <canvas id="msa-canvas" tabindex="0" role="img" aria-label="Interactive alignment. Use the left and right arrow keys to select a column."></canvas>
                       </div>
                     </div>
                   </div>
                   <div id="aa-legend" class="legend aa-legend"></div>
                   <div class="focus-line">
                     <div id="column-detail" aria-live="polite"></div>
-                    <label class="jump">Lompat ke kolom<input id="msa-jump" type="number" min="1" inputmode="numeric" /></label>
+                    <label class="jump">Jump to column<input id="msa-jump" type="number" min="1" inputmode="numeric" /></label>
                   </div>
                   <details class="disclosure" open>
-                    <summary>Gap &amp; perbedaan</summary>
+                    <summary>Gaps &amp; differences</summary>
                     <div id="gaps-content"></div>
                   </details>
                 </div>
               </section>
               <div class="pair-grid">
                 <section class="card" id="alignment-matrix-card" tabindex="-1" aria-labelledby="alignment-matrix-heading">
-                  <header class="card-head"><div><h2 id="alignment-matrix-heading">Matriks identitas</h2><p>Pasangan residu non-gap</p></div></header>
+                  <header class="card-head"><div><h2 id="alignment-matrix-heading">Identity matrix</h2><p>Non-gap residue pairs</p></div></header>
                   <div class="card-body table-wrap" id="matrix"></div>
                 </section>
                 <section class="card">
-                  <header class="card-head"><div><h2>Pohon kekerabatan</h2><p>UPGMA · jarak 1 − identitas alignment</p></div></header>
+                  <header class="card-head"><div><h2>Similarity tree</h2><p>UPGMA · distance 1 − alignment identity</p></div></header>
                   <div class="card-body" id="tree"></div>
                 </section>
               </div>
@@ -606,40 +596,40 @@
             <div class="tab-panel" id="tab-conservation" data-tab="conservation" role="tabpanel" hidden>
               <section class="card conserved-regions">
                 <header class="card-head">
-                  <div><h2>Wilayah konservatif</h2><p id="conservation-description"></p></div>
-                  <label class="toggle"><input type="checkbox" id="hotspot-toggle" checked /> Hotspot kanker</label>
+                  <div><h2>Conserved regions</h2><p id="conservation-description"></p></div>
+                  <label class="toggle"><input type="checkbox" id="hotspot-toggle" checked /> Cancer hotspots</label>
                 </header>
                 <div class="card-body stack">
                   <div id="conservation-stats" class="metric-grid"></div>
                   <div class="toolbar">
-                    <label>Metrik
+                    <label>Metric
                       <select id="metric">
-                        <option value="identity">Identitas</option>
-                        <option value="identity_nogap">Identitas tanpa gap</option>
-                        <option value="entropy">Entropi Shannon</option>
+                        <option value="identity">Identity</option>
+                        <option value="identity_nogap">Gap-free identity</option>
+                        <option value="entropy">Shannon entropy</option>
                       </select>
                     </label>
-                    <label>Jendela
+                    <label>Window
                       <select id="smoothing">
                         <option>1</option>
                         <option>5</option>
                         <option>11</option>
                       </select>
                     </label>
-                    <label>Ambang <output id="threshold-value">0%</output>
+                    <label>Threshold <output id="threshold-value">0%</output>
                       <input type="range" id="threshold" min="0" max="100" step="5" value="0" />
                     </label>
                   </div>
-                  <div id="chart" class="conservation-chart" aria-label="Grafik konservasi residu dan fraksi gap"></div>
+                  <div id="chart" class="conservation-chart" aria-label="Residue conservation and gap fraction chart"></div>
                   <div class="chart-options">
-                    <label><input type="checkbox" id="other-domains" checked /> Tampilkan domain lain</label>
-                    <button type="button" class="btn text sm" id="chart-reset">Reset rentang</button>
+                    <label><input type="checkbox" id="other-domains" checked /> Show other domains</label>
+                    <button type="button" class="btn text sm" id="chart-reset">Reset range</button>
                   </div>
                 </div>
               </section>
               <section class="card">
                 <header class="card-head">
-                  <div><h2>Hotspot mutasi kanker</h2><p>Varian yang dilaporkan pada manusia dan residu acuan di setiap spesies.</p></div>
+                  <div><h2>Cancer mutation hotspots</h2><p>Reported human variants and reference residues in each species.</p></div>
                 </header>
                 <div class="card-body table-wrap" id="hotspots"></div>
               </section>
@@ -648,38 +638,38 @@
             <div class="tab-panel" id="tab-structure" data-tab="structure" role="tabpanel" hidden>
               <section class="card structure-card">
                 <header class="card-head">
-                  <div><h2>Struktur 3D</h2><p>Putar model p53 dan klik residu untuk menelusuri posisinya.</p></div>
+                  <div><h2>3D Structure</h2><p>Rotate the p53 model and click a residue to inspect its position.</p></div>
                 </header>
                 <div class="card-body">
                   <div class="model-panel">
                     <div id="structure-host" class="structure-host">
-                      <div id="structure-screen" aria-label="Model p53 tiga dimensi"></div>
+                      <div id="structure-screen" aria-label="Three-dimensional p53 model"></div>
                       <div class="structure-overlay" id="structure-info" aria-live="polite"></div>
                       <p class="structure-hint" id="structure-message"></p>
                     </div>
                     <div class="structure-controls">
-                      <h3>Tampilan model</h3>
-                      <label>Struktur<select id="structure-choice"></select></label>
-                      <label>Warna
+                      <h3>Model display</h3>
+                      <label>Structure<select id="structure-choice"></select></label>
+                      <label>Color
                         <select id="structure-color">
-                          <option value="conservation">Konservasi</option>
+                          <option value="conservation">Conservation</option>
                           <option value="domain">Domain</option>
                           <option value="plddt">pLDDT (AlphaFold)</option>
                         </select>
                       </label>
-                      <label>Representasi
+                      <label>Representation
                         <select id="structure-style">
                           <option value="cartoon">Cartoon</option>
-                          <option value="surface">Permukaan</option>
+                          <option value="surface">Surface</option>
                           <option value="stick">Stick</option>
                         </select>
                       </label>
-                      <label id="dna-toggle-label"><input type="checkbox" id="dna-toggle" checked /> Tampilkan DNA</label>
+                      <label id="dna-toggle-label"><input type="checkbox" id="dna-toggle" checked /> Show DNA</label>
                       <div id="model-legend" class="model-legend"></div>
                       <p id="structure-selection" class="model-legend" role="status"></p>
-                      <a id="structure-source" href="https://www.rcsb.org/structure/1TUP" target="_blank" rel="noreferrer">Sumber struktur ↗</a>
+                      <a id="structure-source" href="https://www.rcsb.org/structure/1TUP" target="_blank" rel="noreferrer">Structure source ↗</a>
                       <div class="controls">
-                        <button class="btn sm" type="button" id="structure-reset">Reset kamera</button>
+                        <button class="btn sm" type="button" id="structure-reset">Reset camera</button>
                         <button class="btn sm" type="button" id="structure-png"><i data-lucide="download" aria-hidden="true"></i> PNG</button>
                       </div>
                     </div>
@@ -691,15 +681,15 @@
             <div class="tab-panel" id="tab-triplet" data-tab="triplet" role="tabpanel" hidden>
               <section class="card">
                 <header class="card-head">
-                  <div><h2>Triplet Explorer</h2><p>Pilih tepat tiga sekuens untuk membandingkan kolom dan pasangan.</p></div>
-                  <label class="toggle"><input id="triplet-realign" type="checkbox" /> Sejajarkan ulang triplet</label>
+                  <div><h2>Triplet Explorer</h2><p>Select exactly three sequences to compare columns and pairs.</p></div>
+                  <label class="toggle"><input id="triplet-realign" type="checkbox" /> Realign triplet</label>
                 </header>
                 <div class="card-body stack">
                   <div id="triplet-options" class="chips"></div>
                   <p id="triplet-message" class="inline-message" role="status" hidden></p>
                   <div id="triplet-body"></div>
                   <section class="analysis-detail">
-                    <h3>Peringkat kombinasi</h3>
+                    <h3>Triplet ranking</h3>
                     <div id="triplet-ranking" class="table-wrap"></div>
                   </section>
                 </div>
@@ -711,38 +701,17 @@
       </main>
     </div>
 
-    <dialog id="glossary-dialog" class="glossary" aria-labelledby="glossary-title">
-      <div class="dialog-head">
-        <div><h2 id="glossary-title"><i data-lucide="circle-help" aria-hidden="true"></i> Glossary</h2><p class="muted">Terms used in the workspace.</p></div>
-        <form method="dialog"><button class="icon-btn" aria-label="Close glossary"><i data-lucide="x" aria-hidden="true"></i></button></form>
-      </div>
-      <dl>
-        <dt>MSA</dt>
-        <dd>Penyelarasan beberapa sekuens agar posisi yang sepadan bisa dibandingkan.</dd>
-        <dt>Identitas</dt>
-        <dd>Fraksi residu yang sama. Di grafik, pembaginya mencakup gap kecuali kamu memilih sebaliknya.</dd>
-        <dt>Gap</dt>
-        <dd>Posisi kosong pada baris alignment, dilambangkan dengan tanda minus.</dd>
-        <dt>E-value</dt>
-        <dd>Perkiraan jumlah hit dengan skor setara atau lebih baik yang muncul secara kebetulan.</dd>
-        <dt>DBD</dt>
-        <dd>Domain pengikat DNA, dipetakan dari residu manusia 102–292 ke kolom alignment.</dd>
-        <dt>pLDDT</dt>
-        <dd>Skor keyakinan lokal model AlphaFold, dari 0 sampai 100.</dd>
-      </dl>
-    </dialog>
-
     <dialog id="project-dialog" class="project-dialog" aria-labelledby="project-dialog-title">
       <form id="project-form">
-        <h2 id="project-dialog-title">Buat proyek baru</h2>
-        <p class="muted" id="project-dialog-copy">Beri nama proyek, lalu tambahkan dataset Anda di halaman Data.</p>
-        <label class="field" for="project-name">Nama proyek
+        <h2 id="project-dialog-title">Create a project</h2>
+        <p class="muted" id="project-dialog-copy">Name your project, then add your dataset on the Data page.</p>
+        <label class="field" for="project-name">Project name
           <input id="project-name" name="name" type="text" maxlength="80" autocomplete="off" required />
         </label>
         <p class="inline-message error" id="project-dialog-error" role="alert" hidden></p>
         <div class="project-dialog-actions">
-          <button class="btn" id="project-cancel" type="button">Batal</button>
-          <button class="btn primary" type="submit" id="project-submit"><i data-lucide="plus" aria-hidden="true"></i> Buat proyek</button>
+          <button class="btn" id="project-cancel" type="button">Cancel</button>
+          <button class="btn primary" type="submit" id="project-submit"><i data-lucide="plus" aria-hidden="true"></i> Create project</button>
         </div>
       </form>
     </dialog>

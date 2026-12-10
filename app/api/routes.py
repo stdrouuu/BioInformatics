@@ -18,8 +18,7 @@ from app.core.errors import AnalysisError
 from app.core.fasta import read_fasta
 from app.core.msa import validate_min_seqs
 from app.db.database import Database, decode, encode, save_sequence, sequence_record
-from app.db.seed import STRUCTURES
-from app.services.pipeline import FEATURES, SPECIES, input_hash, run_analysis, selected_triplet
+from app.services.pipeline import SPECIES, input_hash, run_analysis, selected_triplet
 
 router = APIRouter(prefix="/api")
 log = logging.getLogger(__name__)
@@ -50,7 +49,7 @@ def get_workspace(x_workspace_id: Annotated[str | None, Header()] = None):
         return str(UUID(x_workspace_id or ""))
     except ValueError as exc:
         raise AnalysisError(
-            "WORKSPACE_REQUIRED", "ID workspace harus berupa UUID pada header X-Workspace-Id.", 400
+            "WORKSPACE_REQUIRED", "The X-Workspace-Id header must contain a UUID.", 400
         ) from exc
 
 
@@ -72,7 +71,7 @@ class RateLimiter:
                 hits.popleft()
             if len(hits) >= 30:
                 raise AnalysisError(
-                    "RATE_LIMIT", "Terlalu banyak unggahan atau analisis. Coba lagi dalam satu menit.", 429
+                    "RATE_LIMIT", "Too many uploads or analyses. Try again in one minute.", 429
                 )
             hits.append(now)
 
@@ -85,16 +84,16 @@ Limited = [Depends(use_quota)]
 
 
 def missing():
-    return AnalysisError("NOT_FOUND", "Data tidak ditemukan di workspace ini.", 404)
+    return AnalysisError("NOT_FOUND", "The data could not be found in this workspace.", 404)
 
 
 def read_upload(file, extensions):
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in extensions:
-        raise AnalysisError("FILE_TYPE", f"Pilih file dengan ekstensi {', '.join(sorted(extensions))}.")
+        raise AnalysisError("FILE_TYPE", f"Choose a file with one of these extensions: {', '.join(sorted(extensions))}.")
     content = file.file.read(MAX_UPLOAD + 1)
     if len(content) > MAX_UPLOAD:
-        raise AnalysisError("FILE_TOO_LARGE", "Ukuran file melebihi 5 MB.", 413)
+        raise AnalysisError("FILE_TOO_LARGE", "The file exceeds 5 MB.", 413)
     filename = "".join(ch for ch in (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1] if ch.isprintable())[
         :160
     ]
@@ -106,7 +105,7 @@ def analysis_row(db, workspace, analysis_id, ready=False):
     if row is None:
         raise missing()
     if ready and row["status"] != "done":
-        raise AnalysisError("ANALYSIS_NOT_READY", "Hasil analisis belum tersedia.", 409)
+        raise AnalysisError("ANALYSIS_NOT_READY", "Analysis results are not available yet.", 409)
     return row
 
 
@@ -175,7 +174,7 @@ def finish_analysis(database, analysis_id, sequences, mode, params, uploaded):
                 if not db.execute("SELECT 1 FROM analysis WHERE id=?", (analysis_id,)).fetchone():
                     return
         log.exception("Analysis %s failed", analysis_id)
-        error = AnalysisError("MSA_FAILED", "Analisis gagal diproses. Coba ulang dengan dataset yang lebih kecil.", 500)
+        error = AnalysisError("MSA_FAILED", "Analysis failed. Try again with a smaller dataset.", 500)
         record_failure(database, analysis_id, error)
         raise error from exc
 
@@ -194,9 +193,9 @@ def start_analysis(database, workspace, sequences, mode, params, name, uploaded,
         db.execute("INSERT OR IGNORE INTO workspace VALUES (?)", (workspace,))
         if name is None:
             name = {
-                "preset": "TP53 · Lima spesies",
-                "upload_merge": "TP53 + sekuens unggahan",
-                "upload_query": "Analisis FASTA unggahan",
+                "preset": "TP53 · Five species",
+                "upload_merge": "TP53 + uploaded sequences",
+                "upload_query": "Uploaded FASTA analysis",
             }[mode]
         cached = db.execute(
             "SELECT * FROM analysis WHERE workspace_id=? AND input_hash=? AND status <> 'error'",
@@ -295,7 +294,7 @@ def create_analysis(payload: AnalysisRequest, database: Db, workspace: Workspace
     ]
     if payload.mode == "preset":
         if any(i not in presets for i in ids):
-            raise AnalysisError("INVALID_DATASET", "Mode dataset TP53 hanya menerima sekuens preset.")
+            raise AnalysisError("INVALID_DATASET", "The TP53 dataset mode only accepts built-in sequences.")
         ids = ids or presets
     elif payload.mode == "upload_merge":
         ids = list(dict.fromkeys([*presets, *ids]))
@@ -352,7 +351,7 @@ def duplicate_analysis(analysis_id: int, database: Db, workspace: Workspace):
         row = analysis_row(db, workspace, analysis_id, ready=True)
         new_id = db.execute(
             "INSERT INTO analysis(workspace_id,name,mode,params,status) VALUES (?,?,?,?,'done')",
-            (workspace, f"{row['name'][:101]} (salinan)", row["mode"], row["params"]),
+            (workspace, f"{row['name'][:103]} (copy)", row["mode"], row["params"]),
         ).lastrowid
         db.execute(
             "INSERT INTO alignment SELECT ?, n_seq, aln_length, result FROM alignment WHERE analysis_id=?",
@@ -415,13 +414,13 @@ def save_msa_upload(database, workspace, file, parameters):
     validate_min_seqs(len(records))
     rows = [item["aligned"] for item in records]
     if len(set(map(len, rows))) != 1:
-        raise AnalysisError("UNALIGNED_LENGTH", "Semua baris MSA harus mempunyai panjang yang sama.")
+        raise AnalysisError("UNALIGNED_LENGTH", "All MSA rows must have the same length.")
     with database.connect() as db:
         db.execute("INSERT OR IGNORE INTO workspace VALUES (?)", (workspace,))
         sequences = [save_sequence(db, {**record, "source": "upload"}, workspace) for record in records]
         if len({item["id"] for item in sequences}) != len(sequences):
             raise AnalysisError(
-                "INVALID_FASTA", "Setiap baris MSA harus memiliki header yang membedakannya dari baris duplikat."
+                "INVALID_FASTA", "Each MSA row needs a distinct header to distinguish duplicate sequences."
             )
     return start_analysis(database, workspace, sequences, "upload_query", parameters, f"MSA · {filename[:100]}", rows)
 
@@ -435,7 +434,7 @@ def conservation(
     metric: Literal["identity", "identity_nogap", "entropy"] = "identity",
 ):
     if window not in {1, 5, 11}:
-        raise AnalysisError("INVALID_REQUEST", "Pilih jendela 1, 5, atau 11 kolom.")
+        raise AnalysisError("INVALID_REQUEST", "Choose a window of 1, 5, or 11 columns.")
     result = read_result(database, workspace, analysis_id)
     values = smooth([column[metric] for column in result["columns"]], window)
     return {
@@ -496,7 +495,7 @@ def triplet_indices(result, sequence_ids):
         lookup.setdefault(seq["id"], index)
     ids = set(sequence_ids)
     if len(ids) != 3 or not ids <= lookup.keys():
-        raise AnalysisError("INVALID_TRIPLET", "Pilih tepat tiga sekuens berbeda dari analisis ini.")
+        raise AnalysisError("INVALID_TRIPLET", "Choose exactly three different sequences from this analysis.")
     return sorted(lookup[i] for i in ids)
 
 

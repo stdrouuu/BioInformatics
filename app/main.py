@@ -49,16 +49,16 @@ def create_app(db_path=DB_PATH):
             maximum = MAX_UPLOAD + 64 * 1024
             declared = request.headers.get("content-length", "0")
             if not declared.isdecimal():
-                return error_response("INVALID_REQUEST", "Ukuran permintaan tidak valid.", 400)
+                return error_response("INVALID_REQUEST", "Invalid request size.", 400)
             if int(declared) > maximum:
-                return error_response("FILE_TOO_LARGE", "Ukuran file melebihi 5 MB.", 413)
+                return error_response("FILE_TOO_LARGE", "The file exceeds 5 MB.", 413)
             if declared == "0" and "transfer-encoding" in request.headers:
                 size = 0
                 chunks = []
                 async for chunk in request.stream():
                     size += len(chunk)
                     if size > maximum:
-                        return error_response("FILE_TOO_LARGE", "Ukuran file melebihi 5 MB.", 413)
+                        return error_response("FILE_TOO_LARGE", "The file exceeds 5 MB.", 413)
                     chunks.append(chunk)
                 request._body = b"".join(chunks)
         response = await call_next(request)
@@ -74,7 +74,7 @@ def create_app(db_path=DB_PATH):
     @application.exception_handler(RequestValidationError)
     async def validation_error(_request: Request, exc: RequestValidationError):
         fields = ", ".join(str(err["loc"][-1]) for err in exc.errors()[:3])
-        return error_response("INVALID_REQUEST", f"Periksa parameter atau isian formulir: {fields}.", 422)
+        return error_response("INVALID_REQUEST", f"Check the request parameters or form fields: {fields}.", 422)
 
     return application
 

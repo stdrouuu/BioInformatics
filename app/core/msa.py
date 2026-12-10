@@ -16,11 +16,11 @@ def validate_min_seqs(count):
     if count < 3:
         raise AnalysisError(
             "MIN_SEQUENCES",
-            f"Minimal 3 sekuens diperlukan untuk MSA. Kamu memilih {count}.",
-            hint="Tambahkan sekuens atau pakai data contoh.",
+            f"An MSA requires at least 3 sequences. You selected {count}.",
+            hint="Add sequences or use the sample data.",
         )
     if count > MAX_SEQUENCES:
-        raise AnalysisError("MSA_FAILED", f"Maksimal {MAX_SEQUENCES} sekuens per analisis.")
+        raise AnalysisError("MSA_FAILED", f"Each analysis can contain up to {MAX_SEQUENCES} sequences.")
 
 
 def drop_all_gap(rows):
@@ -35,7 +35,7 @@ def build_msa(sequences, method="auto", uploaded=None):
             > MAX_PAIRWISE_WORK
         ):
             raise AnalysisError(
-                "MSA_FAILED", "Dataset terlalu besar untuk alignment otomatis. Unggah MSA yang sudah disejajarkan."
+                "MSA_FAILED", "The dataset is too large for automatic alignment. Upload a pre-aligned MSA."
             )
         rows = None
         if method in {"auto", "mafft"}:
@@ -49,12 +49,12 @@ def build_msa(sequences, method="auto", uploaded=None):
         rows = uploaded
         method = "uploaded"
         if len(rows) != len(sequences) or len(set(map(len, rows))) != 1:
-            raise AnalysisError("UNALIGNED_LENGTH", "Semua baris MSA harus mempunyai panjang yang sama.")
+            raise AnalysisError("UNALIGNED_LENGTH", "All MSA rows must have the same length.")
     if [row.replace("-", "") for row in rows] != sequences:
-        raise AnalysisError("MSA_FAILED", "Isi hasil alignment berbeda dari sekuens asal.")
+        raise AnalysisError("MSA_FAILED", "The alignment does not match the original sequences.")
     rows = drop_all_gap(rows)
     if len(rows) * len(rows[0]) > MAX_ALIGNMENT_CELLS:
-        raise AnalysisError("MSA_FAILED", "Alignment melebihi batas 40.000 sel. Kurangi panjang atau jumlah sekuens.")
+        raise AnalysisError("MSA_FAILED", "The alignment exceeds the 40,000-cell limit. Reduce sequence length or count.")
     return rows, method
 
 

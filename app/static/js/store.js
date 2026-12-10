@@ -1,27 +1,23 @@
-import { copy, copyNode, formatCopy, setCopy, setCopyAttribute } from './i18n.js';
-
 export const $ = (id) => document.getElementById(id);
 export const percent = (value, digits = 1) =>
-  value == null ? '—' : formatCopy((locale) =>
-    value.toLocaleString(locale, { style: 'percent', maximumFractionDigits: digits }),
-  );
+  value == null ? '—' : value.toLocaleString('en-US', { style: 'percent', maximumFractionDigits: digits });
 
 export function sequenceLabel(sequence) {
-  return sequence.source === 'preset' ? copy(sequence.label) : sequence.label;
+  return sequence.label;
 }
 export const classNames = {
-  identical: copy('Identik di semua sekuens'),
-  identical_except_gap: copy('Identik, dengan gap'),
-  conserved_class: copy('Substitusi konservatif'),
-  variable: copy('Substitusi non-konservatif'),
-  gap_dominant: copy('Didominasi gap'),
+  identical: 'Identical across all sequences',
+  identical_except_gap: 'Identical with gaps',
+  conserved_class: 'Conservative substitution',
+  variable: 'Non-conservative substitution',
+  gap_dominant: 'Gap-dominated',
   gap: 'Gap',
 };
 export const methodNames = {
-  preset: copy('Center-star (prakomputasi)'),
+  preset: 'Center-star (precomputed)',
   mafft: 'MAFFT',
   center_star: 'Center-star · BLOSUM62',
-  uploaded: copy('MSA unggahan'),
+  uploaded: 'Uploaded MSA',
 };
 
 function validWorkspaceId(value) {
@@ -74,9 +70,9 @@ export function coordinatePositions() {
 export function el(tag, props = {}, ...contents) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
-    if (value != null) setCopyAttribute(node, key, value);
+    if (value != null) node.setAttribute(key, value);
   }
-  node.append(...contents.filter((content) => content != null).map(copyNode));
+  node.append(...contents.filter((content) => content != null));
   return node;
 }
 
@@ -110,7 +106,7 @@ export function table(headers, rows, className) {
 export function message(id, text = '', isError = false) {
   const node = $(id);
   node.hidden = !text;
-  setCopy(node, text);
+  node.textContent = text;
   node.classList.toggle('error', isError);
 }
 

@@ -1,21 +1,21 @@
 {
   "reference": {"accession": "P04637", "length": 393},
   "domains": [
-    {"name": "TAD", "start": 1, "end": 61, "note": "Transaktivasi (batas perkiraan)"},
-    {"name": "Proline-rich", "start": 64, "end": 92, "note": "Wilayah kaya prolin (batas perkiraan)"},
-    {"name": "DBD", "start": 102, "end": 292, "note": "Domain pengikat DNA · UniProt P04637"},
-    {"name": "NLS", "start": 305, "end": 321, "note": "Sinyal lokalisasi nuklir bipartit · UniProt P04637"},
-    {"name": "TET", "start": 325, "end": 356, "note": "Oligomerisasi · UniProt P04637"},
-    {"name": "C-terminal", "start": 363, "end": 393, "note": "Wilayah regulasi (batas perkiraan)"}
+    {"name": "TAD", "start": 1, "end": 61, "note": "Transactivation (approximate boundaries)"},
+    {"name": "Proline-rich", "start": 64, "end": 92, "note": "Proline-rich region (approximate boundaries)"},
+    {"name": "DBD", "start": 102, "end": 292, "note": "DNA-binding domain · UniProt P04637"},
+    {"name": "NLS", "start": 305, "end": 321, "note": "Bipartite nuclear localization signal · UniProt P04637"},
+    {"name": "TET", "start": 325, "end": 356, "note": "Oligomerization · UniProt P04637"},
+    {"name": "C-terminal", "start": 363, "end": 393, "note": "Regulatory region (approximate boundaries)"}
   ],
   "hotspots": [
-    {"pos": 175, "ref": "R", "common": ["R175H"], "type": "Struktural"},
-    {"pos": 220, "ref": "Y", "common": ["Y220C"], "type": "Struktural"},
-    {"pos": 245, "ref": "G", "common": ["G245S"], "type": "Struktural"},
-    {"pos": 248, "ref": "R", "common": ["R248Q", "R248W"], "type": "Kontak DNA"},
-    {"pos": 249, "ref": "R", "common": ["R249S"], "type": "Struktural"},
-    {"pos": 273, "ref": "R", "common": ["R273H", "R273C"], "type": "Kontak DNA"},
-    {"pos": 282, "ref": "R", "common": ["R282W"], "type": "Struktural"}
+    {"pos": 175, "ref": "R", "common": ["R175H"], "type": "Structural"},
+    {"pos": 220, "ref": "Y", "common": ["Y220C"], "type": "Structural"},
+    {"pos": 245, "ref": "G", "common": ["G245S"], "type": "Structural"},
+    {"pos": 248, "ref": "R", "common": ["R248Q", "R248W"], "type": "DNA contact"},
+    {"pos": 249, "ref": "R", "common": ["R249S"], "type": "Structural"},
+    {"pos": 273, "ref": "R", "common": ["R273H", "R273C"], "type": "DNA contact"},
+    {"pos": 282, "ref": "R", "common": ["R282W"], "type": "Structural"}
   ],
   "sources": [
     {"label": "UniProtKB P04637", "url": "https://www.uniprot.org/uniprotkb/P04637/entry"},

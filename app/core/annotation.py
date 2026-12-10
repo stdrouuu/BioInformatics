@@ -56,7 +56,7 @@ def build_insights(stats, annotations, count):
         "mean_identity_other": None,
     }
     statements = [
-        f"{identical} dari {len(stats)} kolom ({identical / len(stats):.1%}) identik pada seluruh {count} sekuens."
+        f"{identical} of {len(stats)} columns ({identical / len(stats):.1%}) are identical across all {count} sequences."
     ]
     dbd = next((domain for domain in annotations["domains"] if domain["name"] == "DBD"), None)
     if dbd:
@@ -67,16 +67,16 @@ def build_insights(stats, annotations, count):
             in_dbd, other = dbd["mean_identity"], mean(outside)
             summary.update(mean_identity_dbd=in_dbd, mean_identity_other=other)
             statements.append(
-                f"Rata-rata identitas DBD adalah {in_dbd:.1%}, dibanding {other:.1%} pada residu manusia di luar DBD."
+                f"Mean identity is {in_dbd:.1%} in the DBD and {other:.1%} at human reference residues outside the DBD."
             )
             if in_dbd > other:
                 statements.append(
-                    "Konservasi yang lebih tinggi di DBD konsisten dengan perannya dalam pengikatan DNA dan stabilitas lipatan protein p53."
+                    "Higher conservation in the DBD is consistent with its role in DNA binding and p53 fold stability."
                 )
         hotspots = annotations["hotspots"]
         if hotspots:
             shared = sum(spot["identical"] for spot in hotspots)
             statements.append(
-                f"{shared} dari {len(hotspots)} lokasi hotspot kanker manusia memiliki residu yang identik di semua sekuens. Kesamaan ini menggambarkan residu acuan pada posisi sejajar."
+                f"{shared} of {len(hotspots)} human cancer hotspot sites have identical residues across all sequences. This reflects the reference residues at the corresponding aligned positions."
             )
     return summary, statements

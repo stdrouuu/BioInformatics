@@ -1,4 +1,3 @@
-import { copy, formatCopy, joinCopy, setCopy, setCopyAttribute, translate } from './i18n.js';
 import {
   $,
   state,
@@ -12,27 +11,27 @@ import {
   saveBlob,
   methodNames,
   sequenceLabel,
-} from './store.js';
+} from './store.js?v=2';
 
 const chem = [
-  ['AVLIMC', '#bde7cd', copy('Hidrofobik')],
-  ['FWY', '#ded0fc', copy('Aromatik')],
+  ['AVLIMC', '#bde7cd', 'Hydrophobic'],
+  ['FWY', '#ded0fc', 'Aromatic'],
   ['STNQ', '#c0e7f2', 'Polar'],
-  ['KRH', '#f7c8e0', copy('Basa')],
-  ['DE', '#fac9bd', copy('Asam')],
-  ['G', '#d5e2e3', copy('Glisin')],
-  ['P', '#fae8a6', copy('Prolin')],
+  ['KRH', '#f7c8e0', 'Basic'],
+  ['DE', '#fac9bd', 'Acidic'],
+  ['G', '#d5e2e3', 'Glycine'],
+  ['P', '#fae8a6', 'Proline'],
   ['-', '#f4e9c9', 'Gap'],
 ];
 const clustal = [
-  ['AVLIMFW', '#c2d5ff', copy('Hidrofobik')],
-  ['KR', '#ffc0c8', copy('Basa')],
+  ['AVLIMFW', '#c2d5ff', 'Hydrophobic'],
+  ['KR', '#ffc0c8', 'Basic'],
   ['STNQ', '#b5edd1', 'Polar'],
-  ['DE', '#e5c3fa', copy('Asam')],
+  ['DE', '#e5c3fa', 'Acidic'],
   ['HY', '#a7e7ef', 'H / Y'],
-  ['C', '#ffb7d8', copy('Sistein')],
-  ['G', '#ffd5ab', copy('Glisin')],
-  ['P', '#f4ed9c', copy('Prolin')],
+  ['C', '#ffb7d8', 'Cysteine'],
+  ['G', '#ffd5ab', 'Glycine'],
+  ['P', '#f4ed9c', 'Proline'],
   ['-', '#e2e5ef', 'Gap'],
 ];
 const CELL = 21;
@@ -41,14 +40,14 @@ const ROW = 25;
 export function speciesLabel(sequence) {
   const organism = sequence.organism || sequence.description?.match(/\[([^\]]+)\]/)?.[1] || null;
   const commonNames = {
-    'Homo sapiens': copy('Manusia'),
-    'Mus musculus': copy('Mencit'),
-    'Rattus norvegicus': copy('Tikus'),
-    'Bos taurus': copy('Sapi'),
-    'Pan troglodytes': copy('Simpanse'),
-    'Canis lupus familiaris': copy('Anjing'),
-    'Macaca mulatta': copy('Macaque rhesus'),
-    'Sus scrofa': copy('Babi'),
+    'Homo sapiens': 'Human',
+    'Mus musculus': 'Mouse',
+    'Rattus norvegicus': 'Rat',
+    'Bos taurus': 'Cow',
+    'Pan troglodytes': 'Chimpanzee',
+    'Canis lupus familiaris': 'Dog',
+    'Macaca mulatta': 'Rhesus macaque',
+    'Sus scrofa': 'Pig',
   };
   return sequence.label === sequence.accession
     ? commonNames[organism] || sequence.label
@@ -112,8 +111,8 @@ function paint(canvas, width, offset, scale = window.devicePixelRatio || 1, incl
     ctx.fillRect(0, 0, labelWidth, height);
     ctx.fillStyle = css('--ink', '#182035');
     ctx.font = '600 11px Inter, sans-serif';
-    [copy('Kolom'), ...analysis.sequences.map(sequenceLabel), copy('Konsensus')].forEach((name, i) =>
-      ctx.fillText(translate(name), 8, i * ROW + 16, 120),
+    ['Column', ...analysis.sequences.map(sequenceLabel), 'Consensus'].forEach((name, i) =>
+      ctx.fillText(name, 8, i * ROW + 16, 120),
     );
   }
   ctx.translate(labelWidth, 0);
@@ -183,7 +182,7 @@ function renderLabels() {
   const { analysis } = state;
   if (!analysis) return;
   $('msa-labels').replaceChildren(
-    el('div', {}, copy('Koordinat')),
+    el('div', {}, 'Coordinates'),
     ...analysis.sequences.map((seq, i) =>
       el(
         'div',
@@ -192,7 +191,7 @@ function renderLabels() {
         el('span', {}, sequenceLabel(seq)),
       ),
     ),
-    el('div', {}, copy('Konsensus')),
+    el('div', {}, 'Consensus'),
   );
 }
 
@@ -202,17 +201,17 @@ function renderColumn() {
   const stat = state.analysis.columns[index];
   const parts = state.analysis.sequences.map((sequence, i) => {
     const residue = state.analysis.rows[i][index];
-    return copy('{0} {1}{2}', sequenceLabel(sequence), residue, state.analysis.positions[i][index] ?? '');
+    return `${sequenceLabel(sequence)} ${residue}${state.analysis.positions[i][index] ?? ''}`;
   });
   const spot =
     state.hotspots && state.analysis.annotations.hotspots.find((hotspot) => hotspot.col === stat.col);
   $('column-detail').replaceChildren(
-    el('strong', {}, copy('Kolom {0} · {1}', stat.col, classNames[stat.col_class])),
-    el('div', {}, joinCopy(spot ? [...parts, copy('Hotspot {0}', spot.common.join('/'))] : parts, ' · ')),
+    el('strong', {}, `Column ${stat.col} · ${classNames[stat.col_class]}`),
+    el('div', {}, (spot ? [...parts, `Hotspot ${spot.common.join('/')}`] : parts).join(' · ')),
     el(
       'small',
       {},
-      copy('Identitas {0} · Gap {1} · Entropi {2}', percent(stat.identity), percent(stat.gap_fraction), stat.entropy.toFixed(3)),
+      `Identity ${percent(stat.identity)} · Gap ${percent(stat.gap_fraction)} · Entropy ${stat.entropy.toFixed(3)}`,
     ),
   );
   $('msa-jump').value = stat.col;
@@ -222,7 +221,7 @@ function renderGaps() {
   const { analysis } = state;
   const rows = [];
   analysis.gaps.forEach((item, index) => {
-    if (!item.segments.length) rows.push([sequenceLabel(analysis.sequences[index]), '—', 0, '—', copy('Tanpa gap')]);
+    if (!item.segments.length) rows.push([sequenceLabel(analysis.sequences[index]), '—', 0, '—', 'No gaps']);
     for (const gap of item.segments) {
       const jump = el('button', { type: 'button', class: 'text-button' }, `${gap.col_start}–${gap.col_end}`);
       jump.addEventListener('click', () => focusColumn(gap.col_start, 'gap'));
@@ -233,7 +232,7 @@ function renderGaps() {
     el(
       'div',
       { class: 'table-wrap bounded' },
-      table([copy('Sekuens'), copy('Kolom MSA'), copy('Panjang'), copy('Setelah residu'), copy('Letak gap')], rows),
+      table(['Sequences', 'MSA column', 'Length', 'After residue', 'Gap location'], rows),
     ),
   );
 }
@@ -247,7 +246,7 @@ function renderTree() {
   svg.setAttribute('viewBox', `0 0 450 ${y(tips.length - 1) + 17}`);
   svg.setAttribute('class', 'tree');
   svg.setAttribute('role', 'img');
-  setCopyAttribute(svg, 'aria-label', copy('Dendrogram UPGMA sekuens dalam alignment'));
+  svg.setAttribute('aria-label', 'UPGMA dendrogram of aligned sequences');
   branches.forEach(([x1, y1, x2, y2]) => {
     const line = document.createElementNS(svg.namespaceURI, 'line');
     Object.entries({ x1: x(x1), y1: y(y1), x2: x(x2), y2: y(y2) }).forEach(([key, value]) =>
@@ -261,13 +260,10 @@ function renderTree() {
     label.setAttribute('y', y(tip.y) + 4);
     const sequence = state.analysis.sequences.find((item) => item.label === tip.label);
     const name = sequence ? sequenceLabel(sequence) : tip.label;
-    setCopy(label, formatCopy(() => {
-      const value = translate(name);
-      return value.length > 18 ? value.slice(0, 16) + '…' : value;
-    }));
+    label.textContent = name.length > 18 ? name.slice(0, 16) + '…' : name;
     svg.append(label);
   });
-  const download = el('button', { type: 'button', class: 'text-button' }, copy('Unduh Newick'));
+  const download = el('button', { type: 'button', class: 'text-button' }, 'Download Newick');
   download.addEventListener('click', () =>
     saveBlob(new Blob([state.analysis.tree.newick], { type: 'text/plain' }), 'tp53-upgma.nwk'),
   );
@@ -278,14 +274,14 @@ export function renderAlignment() {
   const { analysis } = state;
   const coords = $('coord-mode');
   coords.replaceChildren(
-    el('option', { value: 'column' }, copy('Kolom alignment')),
-    ...analysis.sequences.map((seq, i) => el('option', { value: i }, copy('Residu · {0}', sequenceLabel(seq)))),
+    el('option', { value: 'column' }, 'Alignment columns'),
+    ...analysis.sequences.map((seq, i) => el('option', { value: i }, `Residue · ${sequenceLabel(seq)}`)),
   );
   coords.value = state.coordinate;
   $('msa-jump').max = analysis.columns.length;
   $('msa-track').style.width = `${analysis.columns.length * CELL}px`;
   $('msa-scroll').scrollLeft = 0;
-  setCopy($('msa-meta'), copy('{0} sekuens · {1} kolom · {2}', analysis.rows.length, analysis.columns.length, methodNames[analysis.summary.method]));
+  $('msa-meta').textContent = `${analysis.rows.length} sequences · ${analysis.columns.length} columns · ${methodNames[analysis.summary.method]}`;
   renderLabels();
   renderLegend();
   renderColumn();
@@ -293,7 +289,7 @@ export function renderAlignment() {
   renderTree();
   $('matrix').replaceChildren(
     table(
-      [copy('Sekuens'), ...analysis.sequences.map(sequenceLabel)],
+      ['Sequences', ...analysis.sequences.map(sequenceLabel)],
       analysis.identity_matrix.map((values, row) => [
         sequenceLabel(analysis.sequences[row]),
         ...values.map((pair) =>
@@ -302,7 +298,7 @@ export function renderAlignment() {
             {
               class: `heat${pair.identity > 0.94 ? ' dark-text' : ''}`,
               style: `--strength:${225 - pair.identity * 180}%`,
-              title: copy('Identitas seluruh kolom pasangan {0} · Kemiripan {1}', percent(pair.identity_alignment), percent(pair.similarity)),
+              title: `Identity across all pairwise columns ${percent(pair.identity_alignment)} · Similarity ${percent(pair.similarity)}`,
             },
             percent(pair.identity),
           ),
@@ -310,7 +306,7 @@ export function renderAlignment() {
       ]),
       'matrix',
     ),
-    el('div', { class: 'matrix-legend' }, copy('Rendah'), el('span', { class: 'matrix-gradient', 'aria-hidden': 'true' }), copy('Tinggi')),
+    el('div', { class: 'matrix-legend' }, 'Rendah', el('span', { class: 'matrix-gradient', 'aria-hidden': 'true' }), 'Tinggi'),
   );
   requestPaint();
 }
@@ -334,9 +330,9 @@ export function initAlignment() {
     const stat = state.analysis?.columns[col - 1];
     const seq = state.analysis?.sequences[row];
     if (stat)
-      setCopyAttribute(canvas, 'title', seq
-        ? copy('{0}: {1}{2} · Kolom {3} · {4}', sequenceLabel(seq), state.analysis.rows[row][col - 1], state.analysis.positions[row][col - 1] ?? '', col, classNames[stat.col_class])
-        : copy('Kolom {0} · {1}', col, classNames[stat.col_class]));
+      canvas.setAttribute('title', seq
+        ? `${sequenceLabel(seq)}: ${state.analysis.rows[row][col - 1]}${state.analysis.positions[row][col - 1] ?? ''} · Column ${col} · ${classNames[stat.col_class]}`
+        : `Column ${col} · ${classNames[stat.col_class]}`);
   });
   canvas.addEventListener('keydown', (event) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;

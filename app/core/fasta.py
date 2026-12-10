@@ -15,11 +15,11 @@ DNA = set("ACGTURYSWKMBDHVN")
 
 def read_fasta(raw, molecule="auto"):
     if molecule not in {"auto", "dna", "protein"}:
-        raise AnalysisError("INVALID_FASTA", "Pilih tipe sekuens yang valid.")
+        raise AnalysisError("INVALID_FASTA", "Choose a valid sequence type.")
     try:
         content = raw.decode("utf-8-sig") if isinstance(raw, bytes) else raw
     except UnicodeDecodeError as exc:
-        raise AnalysisError("INVALID_FASTA", "Simpan FASTA sebagai teks UTF-8.") from exc
+        raise AnalysisError("INVALID_FASTA", "Save the FASTA file as UTF-8 text.") from exc
 
     cleaned = []
     for number, line in enumerate(content.splitlines(), 1):
@@ -28,17 +28,17 @@ def read_fasta(raw, molecule="auto"):
             continue
         if line.startswith(">"):
             if not line[1:].strip() or len(line) > 300:
-                raise AnalysisError("INVALID_FASTA", f"Header FASTA tidak valid pada baris {number}.")
+                raise AnalysisError("INVALID_FASTA", f"Invalid FASTA header on line {number}.")
             cleaned.append(line)
         else:
             residues = re.sub(r"[\s0-9]", "", line).upper()
             if not cleaned or set(residues) - (PROTEIN | {"-", "*"}):
                 raise AnalysisError(
-                    "INVALID_FASTA", f"Format FASTA atau karakter sekuens tidak valid pada baris {number}."
+                    "INVALID_FASTA", f"Invalid FASTA format or sequence characters on line {number}."
                 )
             cleaned.append(residues)
     if not cleaned:
-        raise AnalysisError("INVALID_FASTA", "File FASTA kosong. Mulai setiap sekuens dengan header >nama.")
+        raise AnalysisError("INVALID_FASTA", "The FASTA file is empty. Begin each sequence with a >name header.")
 
     records = []
     for record in SeqIO.parse(StringIO("\n".join(cleaned)), "fasta"):
@@ -47,14 +47,14 @@ def read_fasta(raw, molecule="auto"):
         if not residues or "*" in row or len(row) > MAX_RECORD_LENGTH:
             raise AnalysisError(
                 "INVALID_FASTA",
-                f"Sekuens {record.id} kosong, memiliki stop internal, atau lebih dari {MAX_RECORD_LENGTH} karakter.",
+                f"Sequence {record.id} is empty, has an internal stop, or exceeds {MAX_RECORD_LENGTH} characters.",
             )
         detected = molecule
         if molecule == "auto":
             nucleotide_share = sum(ch in "ACGTUN" for ch in residues) / len(residues)
             detected = "dna" if set(residues) <= DNA and nucleotide_share >= 0.9 else "protein"
         if detected == "dna" and set(residues) - DNA:
-            raise AnalysisError("INVALID_FASTA", f"Sekuens {record.id} memiliki karakter di luar alfabet DNA.")
+            raise AnalysisError("INVALID_FASTA", f"Sequence {record.id} contains characters outside the DNA alphabet.")
         parts = record.description.split("|")
         organism = re.search(r"\bOS=(.+?)(?=\s[A-Z]{2}=|$)", record.description)
         bracket_organism = re.search(r"\[([^\]]+)\]", record.description)
@@ -80,7 +80,7 @@ def read_fasta(raw, molecule="auto"):
             }
         )
         if len(records) > MAX_SEQUENCES:
-            raise AnalysisError("INVALID_FASTA", f"Maksimal {MAX_SEQUENCES} sekuens per file.")
+            raise AnalysisError("INVALID_FASTA", f"Each file can contain up to {MAX_SEQUENCES} sequences.")
     return records
 
 
@@ -111,5 +111,5 @@ def translate_longest_orf(residues):
                     if start >= 0:
                         candidates.append((segment[start:], f"{strand}{offset + 1}"))
     if not candidates:
-        raise AnalysisError("INVALID_FASTA", "Tidak ditemukan ORF dengan kodon mulai ATG di keenam kerangka baca.")
+        raise AnalysisError("INVALID_FASTA", "No ORF with an ATG start codon was found in the six reading frames.")
     return max(candidates, key=lambda item: len(item[0]))

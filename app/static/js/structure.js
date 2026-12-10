@@ -1,5 +1,4 @@
-import { serverCopy, copy, joinCopy, setCopy } from './i18n.js';
-import { $, api, state, events, el, focusColumn, percent, saveBlob, toast } from './store.js';
+import { $, api, state, events, el, focusColumn, percent, saveBlob, toast } from './store.js?v=2';
 
 const structureData = new Map();
 const domainColors = {
@@ -36,12 +35,12 @@ export function updateStructureSelection(sequenceIds) {
   const rows = analysis.rows.filter((_, index) => selected.has(analysis.sequences[index].id));
   previewIdentity = null;
   if (rows.length !== selected.size) {
-    setCopy($('structure-selection'), copy('Jalankan ulang untuk memasukkan sekuens yang belum ada di alignment.'));
+    $('structure-selection').textContent = 'Rerun the analysis to include sequences outside the current alignment.';
   } else if (!rows.length) {
-    setCopy($('structure-selection'), copy('Centang sekuens untuk melihat konservasi pilihan.'));
+    $('structure-selection').textContent = 'Select sequences to preview their conservation.';
     previewIdentity = new Map();
   } else if (rows.length === analysis.rows.length) {
-    setCopy($('structure-selection'), copy('Konservasi dari {0} sekuens dalam alignment.', rows.length));
+    $('structure-selection').textContent = `Conservation from ${rows.length} aligned sequences.`;
   } else {
     previewIdentity = new Map();
     for (const { col } of analysis.columns) {
@@ -56,7 +55,7 @@ export function updateStructureSelection(sequenceIds) {
       }
       previewIdentity.set(col, mostFrequent / rows.length);
     }
-    setCopy($('structure-selection'), copy('Pratinjau konservasi dari {0} sekuens yang dicentang.', rows.length));
+    $('structure-selection').textContent = `Conservation preview for ${rows.length} selected sequences.`;
   }
   if (rows.length === selected.size) $('structure-color').value = 'conservation';
   styleStructure();
@@ -119,13 +118,13 @@ function identityColor(value) {
 
 function description(residue) {
   const mark = state.analysis?.annotations.structure_map[residue];
-  const parts = [copy('Residu {0}', residue)];
-  if (mark) parts.push(copy('Kolom {0} · Identitas {1}', mark.col, percent(residueIdentity(mark))));
-  if (mark?.is_hotspot && state.hotspots) parts.push(copy('Hotspot kanker'));
+  const parts = [`Residue ${residue}`];
+  if (mark) parts.push(`Column ${mark.col} · Identity ${percent(residueIdentity(mark))}`);
+  if (mark?.is_hotspot && state.hotspots) parts.push('Cancer hotspot');
   if (!model?.selectedAtoms({ chain: structure?.chain, resi: residue, atom: 'CA' }).length) {
-    parts.push(copy('Di luar koordinat model'));
+    parts.push('Outside model coordinates');
   }
-  return joinCopy(parts, ' · ');
+  return parts.join(' · ');
 }
 
 function focusStyle() {
@@ -133,7 +132,7 @@ function focusStyle() {
   viewer.removeAllLabels();
   const mark = state.focus ? state.analysis.columns[state.focus - 1] : null;
   if (mark?.human_pos) {
-    setCopy($('structure-info'), description(mark.human_pos));
+    $('structure-info').textContent = description(mark.human_pos);
     const atoms = model.selectedAtoms({ chain: structure.chain, resi: mark.human_pos, atom: 'CA' });
     if (atoms.length)
       viewer.addLabel(`${atoms[0].resn} ${mark.human_pos}`, {
@@ -144,11 +143,11 @@ function focusStyle() {
         inFront: true,
       });
   } else if (state.focus) {
-    setCopy($('structure-info'), copy('Kolom {0} · Gap pada acuan manusia', state.focus));
+    $('structure-info').textContent = `Column ${state.focus} · Gap in the human reference`;
   } else if (state.range) {
-    setCopy($('structure-info'), copy('Rentang kolom {0}', state.range.join('–')));
+    $('structure-info').textContent = `Column range ${state.range.join('–')}`;
   } else {
-    setCopy($('structure-info'), copy(structure.label));
+    $('structure-info').textContent = structure.label;
   }
   viewer.render();
 }
@@ -186,12 +185,12 @@ function styleStructure() {
       { sphere: { color: '#ff587d', radius: 1.42 } },
       true,
     );
-  rendering?.catch?.(() => toast(copy('Permukaan struktur tidak dapat digambar.'), true));
+  rendering?.catch?.(() => toast('Unable to draw the structure surface.', true));
   const legend = $('model-legend');
   if (mode === 'conservation') {
     legend.replaceChildren(
       el('div', { class: 'model-scale' }),
-      el('div', { class: 'between' }, el('span', {}, copy('≤ 60% identitas')), el('span', {}, '100%')),
+      el('div', { class: 'between' }, el('span', {}, '≤ 60% identity'), el('span', {}, '100%')),
     );
   } else {
     const keys =
@@ -215,16 +214,16 @@ async function loadStructure() {
   if (!state.analysis || !structures.length) return;
   const token = ++revision;
   const selected = structures.find((item) => item.name === $('structure-choice').value) || structures[0];
-  setCopy($('structure-message'), copy('Memuat struktur…'));
+  $('structure-message').textContent = 'Loading structure…';
   try {
-    if (!window.$3Dmol) throw new Error('Pustaka visualisasi tidak tersedia.');
+    if (!window.$3Dmol) throw new Error('The visualization library is unavailable.');
     const raw = await loadCoordinates(selected.name);
     if (revision !== token || !state.analysis) return;
     viewer ||= window.$3Dmol.createViewer($('structure-screen'), {
       backgroundColor: '#071219',
       antialias: true,
     });
-    if (!viewer) throw new Error('WebGL tidak tersedia di browser ini.');
+    if (!viewer) throw new Error('WebGL is unavailable in this browser.');
     viewer.clear();
     structure = selected;
     model = viewer.addModel(raw, structure.format);
@@ -232,13 +231,13 @@ async function loadStructure() {
     model.setClickable(protein, true, (atom) => {
       const mark = state.analysis?.annotations.structure_map[atom.resi];
       if (mark) focusColumn(mark.col, '3d');
-      else setCopy($('structure-info'), description(atom.resi));
+      else $('structure-info').textContent = description(atom.resi);
     });
     model.setHoverable(
       protein,
       true,
       (atom) => {
-        setCopy($('structure-info'), description(atom.resi));
+        $('structure-info').textContent = description(atom.resi);
       },
       focusStyle,
     );
@@ -250,35 +249,35 @@ async function loadStructure() {
     viewer.zoomTo({ chain: [structure.chain, ...structure.dna_chains] });
     if (structure.kind === 'experimental') viewer.zoom(1.14);
     initialView = viewer.getView();
-    setCopy($('structure-message'), structure.kind === 'experimental'
-        ? copy('Struktur eksperimental · Rantai B dan DNA')
-        : copy('Model prediksi · AlphaFold DB'));
+    $('structure-message').textContent = structure.kind === 'experimental'
+      ? 'Experimental structure · Chain B and DNA'
+      : 'Predicted model · AlphaFold DB';
     styleStructure();
   } catch (error) {
-    setCopy($('structure-message'), copy('Struktur gagal dimuat. {0}', serverCopy(error.message)));
+    $('structure-message').textContent = `Unable to load the structure. ${error.message}`;
   }
 }
 
 export async function renderStructure() {
   previewIdentity = null;
-  setCopy($('structure-selection'), copy('Konservasi dari {0} sekuens dalam alignment.', state.analysis.summary.n_seq));
+  $('structure-selection').textContent = `Conservation from ${state.analysis.summary.n_seq} aligned sequences.`;
   try {
     if (!structures.length) {
       structures = await api('/structures');
       structures.sort((a, b) => Number(b.kind === 'alphafold') - Number(a.kind === 'alphafold'));
       $('structure-choice').replaceChildren(
-        ...structures.map((item) => el('option', { value: item.name }, copy(item.label))),
+        ...structures.map((item) => el('option', { value: item.name }, item.label)),
       );
     }
     if (model && structure?.name === $('structure-choice').value) styleStructure();
     else await loadStructure();
   } catch (error) {
-    setCopy($('structure-message'), serverCopy(error.message));
+    $('structure-message').textContent = error.message;
   }
 }
 
 export async function structureSnapshot() {
-  if (!viewer || !model) throw new Error('Struktur 3D belum siap untuk snapshot.');
+  if (!viewer || !model) throw new Error('The 3D structure is not ready for a snapshot.');
   await rendering;
   viewer.render();
   return viewer.pngURI();
@@ -304,9 +303,9 @@ export function initStructure() {
   });
   $('structure-png').addEventListener('click', async () => {
     try {
-      saveBlob(await structureSnapshot(), 'tp53-struktur.png');
+      saveBlob(await structureSnapshot(), 'tp53-structure.png');
     } catch (error) {
-      toast(serverCopy(error.message), true);
+      toast(error.message, true);
     }
   });
 }

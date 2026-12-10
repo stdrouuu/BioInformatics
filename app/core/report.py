@@ -32,7 +32,7 @@ def snapshot(raw):
             image.verify()
         return data
     except (ValueError, OSError, binascii.Error, Picture.DecompressionBombError, SyntaxError) as exc:
-        raise AnalysisError("INVALID_SNAPSHOT", "Snapshot harus berupa PNG berukuran maksimal 4 megapiksel.") from exc
+        raise AnalysisError("INVALID_SNAPSHOT", "The snapshot must be a PNG of at most 4 megapixels.") from exc
 
 
 def export(result, blast, file_format):
@@ -90,7 +90,7 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
     def conservation_graph(axis):
         cols = result["columns"]
         x = [item["col"] for item in cols]
-        axis.plot(x, [item["identity"] * 100 for item in cols], color=PURPLE, lw=1, label="Identitas")
+        axis.plot(x, [item["identity"] * 100 for item in cols], color=PURPLE, lw=1, label="Identity")
         axis.plot(x, [item["gap_fraction"] * 100 for item in cols], color="#cf7825", lw=1, label="Gap")
         for domain in result["annotations"]["domains"]:
             if domain["name"] == "DBD":
@@ -105,21 +105,21 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
                 zorder=4,
                 label="Hotspot",
             )
-        axis.set(xlabel="Kolom alignment", ylabel="Persen", ylim=(-4, 106))
+        axis.set(xlabel="Alignment columns", ylabel="Percent", ylim=(-4, 106))
         axis.legend(loc="lower center", ncols=4, fontsize=8)
 
     sequences = result["sequences"]
     summary = result["summary"]
-    content.append(para("Bio53 · Laporan Analisis", "Title"))
-    content.append(para(f"{metadata['name']} · Analisis #{metadata['id']} · {metadata['created_at']}"))
+    content.append(para("Bio53 · Analysis Report", "Title"))
+    content.append(para(f"{metadata['name']} · Analysis #{metadata['id']} · {metadata['created_at']}"))
     content.append(
         para(
-            f"Metode MSA: {summary['method']} · Metrik: {metadata['params']['conservation_metric']} · {summary['n_seq']} sekuens · {summary['aln_length']} kolom"
+            f"MSA method: {summary['method']} · Metric: {metadata['params']['conservation_metric']} · {summary['n_seq']} sequences · {summary['aln_length']} columns"
         )
     )
     section("Dataset")
     table(
-        ["Nama", "Organisme", "Aksesi", "Panjang", "Status UniProt"],
+        ["Name", "Organism", "Accession", "Length", "UniProt status"],
         [
             [
                 seq["label"],
@@ -130,7 +130,7 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
                 if seq.get("reviewed") is True
                 else "Unreviewed"
                 if seq.get("reviewed") is False
-                else "Unggahan",
+                else "Upload",
             ]
             for seq in sequences
         ],
@@ -143,7 +143,7 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
         hits = query["hits"][:8]
         if hits:
             table(
-                ["Aksesi", "Organisme", "Identitas", "Cakupan", "E-value", "Gap"],
+                ["Accession", "Organism", "Identity", "Coverage", "E-value", "Gap"],
                 [
                     [
                         hit["accession"],
@@ -164,15 +164,15 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
                     [hit["identity_pct"] * 100 for hit in reversed(hits)],
                     color=PURPLE,
                 )
-                axis.set(xlim=(0, 100), xlabel="Identitas HSP teratas (%)")
+                axis.set(xlim=(0, 100), xlabel="Top HSP identity (%)")
 
             content.append(_chart((7.2, 2.2), blast_graph))
         else:
-            content.append(para("Query pertama tidak mempunyai hit."))
+            content.append(para("The first query has no hits."))
     else:
-        content.append(para("Tidak ada hasil BLAST XML pada analisis ini."))
-    section("Multiple Sequence Alignment dan gap")
-    content.append(para("Cuplikan 35 kolom pertama. Alignment lengkap tersedia pada ekspor FASTA."))
+        content.append(para("This analysis has no BLAST XML results."))
+    section("Multiple sequence alignment and gaps")
+    content.append(para("Preview of the first 35 columns. Export the FASTA file for the full alignment."))
 
     def alignment_graph(axis):
         axis.set_axis_off()
@@ -183,7 +183,7 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
 
     content.append(_chart((7.2, max(1, 0.24 * len(sequences) + 0.25)), alignment_graph))
     table(
-        ["Sekuens", "Segmen gap", "Panjang total", "Kolom gap (setelah residu)"],
+        ["Sequences", "Gap segments", "Total length", "Gap columns (after residue)"],
         [
             [
                 seq["label"],
@@ -198,12 +198,12 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
         ],
         [100, 73, 75, 192],
     )
-    section("Konservasi residu dan hotspot")
+    section("Residue conservation and hotspots")
     content.append(_chart((7.2, 2.6), conservation_graph))
     domains = result["annotations"]["domains"]
     if domains:
         table(
-            ["Domain", "Residu P04637", "Kolom MSA", "Identitas rata-rata"],
+            ["Domain", "P04637 residues", "MSA column", "Mean identity"],
             [
                 [
                     item["name"],
@@ -218,7 +218,7 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
     hotspots = result["annotations"]["hotspots"]
     if hotspots:
         table(
-            ["Hotspot", "Kolom", "Residu sejajar menurut sekuens"],
+            ["Hotspot", "Column", "Aligned residues by sequence"],
             [
                 [
                     " / ".join(spot["common"]),
@@ -233,21 +233,21 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
             ],
             [90, 56, 294],
         )
-    section("Struktur p53 manusia")
-    content.append(para("1TUP (kompleks p53–DNA, 2.2 Å). AF-P04637-F1 (model AlphaFold DB; CC BY 4.0)."))
+    section("Human p53 structure")
+    content.append(para("1TUP (p53–DNA complex, 2.2 Å). AF-P04637-F1 (AlphaFold DB model, CC BY 4.0)."))
     if image:
         with Picture.open(BytesIO(image)) as picture:
             width, height = picture.size
         scale = min(440 / width, 265 / height)
         content.append(Image(BytesIO(image), width=width * scale, height=height * scale))
-    section("Perbandingan tiga sekuens")
+    section("Three-sequence comparison")
     content.append(
         para(
-            f"{' · '.join(sequences[i]['label'] for i in trio['indices'])}: {trio['identical_all']} dari {trio['length']} kolom identik ({trio['identical_fraction']:.1%})."
+            f"{' · '.join(sequences[i]['label'] for i in trio['indices'])}: {trio['identical_all']} of {trio['length']} identical columns ({trio['identical_fraction']:.1%})."
         )
     )
     table(
-        ["Pasangan", "Identitas (tanpa gap)", "Kemiripan BLOSUM62"],
+        ["Pair", "Identity (excluding gaps)", "BLOSUM62 similarity"],
         [
             [
                 " – ".join(sequences[i]["label"] for i in pair["indices"]),
@@ -259,7 +259,7 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
         [185, 125, 130],
     )
     table(
-        ["Kombinasi terbaik", "Identik bertiga", "Identitas pasangan"],
+        ["Top combinations", "All three identical", "Pairwise identity"],
         [
             [
                 " – ".join(sequences[i]["label"] for i in rank["indices"]),
@@ -270,10 +270,10 @@ def generate_pdf(metadata, result, blast, trio, image, sources):
         ],
         [185, 125, 130],
     )
-    section("Kesimpulan")
+    section("Findings")
     content.extend(para(line) for line in [*result["insights"], *result["warnings"]])
-    section("Referensi")
+    section("References")
     content.extend(para(f"{source['label']} · {source['url']}") for source in sources)
     out = BytesIO()
-    SimpleDocTemplate(out, title="Laporan Analisis TP53", author="Bio53").build(content)
+    SimpleDocTemplate(out, title="TP53 Analysis Report", author="Bio53").build(content)
     return out.getvalue()

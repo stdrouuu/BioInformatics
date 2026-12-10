@@ -14,11 +14,11 @@ from app.core.msa import build_msa, validate_min_seqs
 
 FEATURES = json.loads((DATA / "annotations" / "tp53_features.json").read_text(encoding="utf-8"))
 SPECIES = (
-    ("P04637", "Manusia", "#7165f7"),
-    ("K7B1Z3", "Simpanse", "#d7802d"),
-    ("P02340", "Mencit", "#258c72"),
-    ("P10361", "Tikus", "#a05cc5"),
-    ("P67939", "Sapi", "#ce6560"),
+    ("P04637", "Human", "#7165f7"),
+    ("K7B1Z3", "Chimpanzee", "#d7802d"),
+    ("P02340", "Mouse", "#258c72"),
+    ("P10361", "Rat", "#a05cc5"),
+    ("P67939", "Cow", "#ce6560"),
 )
 
 
@@ -46,12 +46,12 @@ def run_analysis(sequences, mode, options, uploaded=None):
             if uploaded is not None:
                 raise AnalysisError(
                     "INVALID_FASTA",
-                    "MSA unggahan harus berisi protein. Untuk DNA, gunakan alignment otomatis dengan penerjemahan ORF.",
+                    "An uploaded MSA must contain protein sequences. For DNA, use automatic alignment with ORF translation.",
                 )
             protein, frame = translate_longest_orf(protein)
             metadata = {"orf_frame": frame, "protein_length": len(protein)}
             warnings.append(
-                f"{item['label']} diterjemahkan memakai ORF terpanjang (kerangka {frame}, {len(protein)} aa)."
+                f"{item['label']} was translated using the longest ORF (frame {frame}, {len(protein)} aa)."
             )
         proteins.append(protein)
         translated.append(
@@ -79,7 +79,7 @@ def run_analysis(sequences, mode, options, uploaded=None):
     reference = next((i for i, protein in enumerate(proteins) if protein == human_protein), None)
     eligible = [False] * len(sequences)
     if reference is None:
-        warnings.append("Anotasi TP53 manusia tersedia jika referensi kanonik P04637 ikut dalam alignment.")
+        warnings.append("Human TP53 annotations are available when the alignment includes the canonical P04637 reference.")
     else:
         for i, seq in enumerate(sequences):
             pair = matrix[reference][i]
@@ -88,7 +88,7 @@ def run_analysis(sequences, mode, options, uploaded=None):
             )
             if not eligible[i]:
                 warnings.append(
-                    f"{seq['label']}: anotasi hotspot dibatasi karena identitas atau cakupan terhadap P04637 di bawah 40%."
+                    f"{seq['label']}: hotspot annotations are limited because identity or coverage relative to P04637 is below 40%."
                 )
     annotations = map_annotations(rows, positions, stats, reference, FEATURES, eligible)
     summary, insights = build_insights(stats, annotations, len(sequences))

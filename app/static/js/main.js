@@ -1,4 +1,3 @@
-import { serverCopy, copy, copyNode, currentLanguage, formatCopy, joinCopy, setLanguage, registerStaticCopy, setCopy, setCopyAttribute, translate } from './i18n.js';
 import {
   $,
   api,
@@ -18,10 +17,10 @@ import {
   sequenceLabel,
   workspace,
   setWorkspaceId,
-} from './store.js';
-import { initAlignment, renderAlignment, speciesLabel, speciesName } from './alignment.js?v=3';
-import { drawChart as drawConservationChart, initConservation, renderConservation } from './conservation.js?v=2';
-import { initHero, initStructure, renderStructure, updateStructureSelection } from './structure.js?v=6';
+} from './store.js?v=2';
+import { initAlignment, renderAlignment, speciesLabel, speciesName } from './alignment.js?v=4';
+import { drawChart as drawConservationChart, initConservation, renderConservation } from './conservation.js?v=3';
+import { initHero, initStructure, renderStructure, updateStructureSelection } from './structure.js?v=7';
 
 let presets = [];
 let uploads = [];
@@ -31,8 +30,8 @@ let busy = false;
 let requestVersion = 0;
 let tripletVersion = 0;
 const projectsKey = 'bio53-projects';
-const defaultProjectName = 'Studi komparatif TP53';
-const demoProjectName = 'Studi Demo TP53';
+const defaultProjectName = 'Comparative TP53 study';
+const demoProjectName = 'TP53 Demo Study';
 const activeProjectKey = 'bio53-active-project';
 let projects = (() => {
   try {
@@ -43,7 +42,7 @@ let projects = (() => {
     return valid.map((project, index) => ({
       ...project,
       workspaceId: setWorkspaceId(project.workspaceId),
-      defaultName: project.defaultName ?? (index === 0 && project.name === defaultProjectName),
+      defaultName: project.defaultName ?? (index === 0 && ['Studi komparatif TP53', defaultProjectName].includes(project.name)),
     }));
   } catch {
     return [];
@@ -65,17 +64,17 @@ const categoryColors = {
   gap: '#a6aec0',
 };
 const categoryNames = {
-  identical_all: copy('Identik bertiga'),
-  pair_identical: copy('Dua identik'),
-  all_different: copy('Semua berbeda'),
+  identical_all: 'All three identical',
+  pair_identical: 'Two identical',
+  all_different: 'All different',
   gap: 'Gap',
 };
-const displayCount = (value) => formatCopy((locale) => value.toLocaleString(locale));
+const displayCount = (value) => value.toLocaleString('en-US');
 const pageCopy = {
-  start: ['Mulai dari sini', 'Mulai analisis protein p53 atau kelola data Anda.'],
-  projects: ['Proyek', 'Setiap proyek menyimpan dataset dan analisis secara terpisah.'],
-  data: ['Data', 'Kelola data penelitian, jalankan analisis, dan simpan temuan dalam satu proyek.'],
-  analysis: ['Analisis', 'Bandingkan protein p53: alignment, BLAST, konservasi, struktur, dan triplet.'],
+  start: ['Get started', 'Start a p53 protein analysis or manage your data.'],
+  projects: ['Projects', 'Each project stores its own datasets and analyses.'],
+  data: ['Data', 'Manage research data, run analyses, and save findings in one project.'],
+  analysis: ['Analysis', 'Compare p53 proteins using alignment, BLAST, conservation, structure, and triplet analysis.'],
 };
 
 function activeProject() {
@@ -83,8 +82,8 @@ function activeProject() {
 }
 
 function projectName(project) {
-  if (project.demoStudy) return copy(demoProjectName);
-  return project.defaultName ? copy(defaultProjectName) : project.name;
+  if (project.demoStudy) return demoProjectName;
+  return project.defaultName ? defaultProjectName : project.name;
 }
 
 function setDemoMode(enabled) {
@@ -120,9 +119,7 @@ async function activateDemoProject() {
 }
 
 function displayDate(value) {
-  return formatCopy((locale) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)),
-  );
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 }
 
 function saveProjects() {
@@ -138,7 +135,7 @@ function renderProjects() {
     list.replaceChildren(
       el('div', { class: 'project-empty' },
         el('span', { class: 'project-empty-icon' }, icon('folder')),
-        el('div', {}, el('h3', {}, copy('Belum ada proyek')), el('p', {}, copy('Buat proyek baru untuk mulai mengelola dataset dan analisis.'))),
+        el('div', {}, el('h3', {}, 'No projects yet'), el('p', {}, 'Create a project to start managing datasets and analyses.')),
       ),
     );
     refreshIcons(list);
@@ -152,9 +149,9 @@ function renderProjects() {
       el('span', { class: 'project-info' },
         el('span', { class: 'project-title-line' },
           el('strong', {}, projectName(project)),
-          ...(project.demoStudy ? [el('span', { class: 'demo-study-label' }, copy('Studi demo'))] : []),
+          ...(project.demoStudy ? [el('span', { class: 'demo-study-label' }, 'Demo study')] : []),
         ),
-        el('small', {}, copy('Dibuat {0}', displayDate(project.createdAt || Date.now()))),
+        el('small', {}, `Created ${displayDate(project.createdAt || Date.now())}`),
       ),
       icon('chevron-right'),
     );
@@ -162,8 +159,8 @@ function renderProjects() {
     const remove = el('button', {
       type: 'button',
       class: 'btn danger project-delete',
-      'aria-label': copy('Hapus proyek {0}', projectName(project)),
-      title: copy('Hapus proyek {0}', projectName(project)),
+      'aria-label': `Delete project ${projectName(project)}`,
+      title: `Delete project ${projectName(project)}`,
     }, icon('trash-2'));
     remove.addEventListener('click', () => void deleteProject(project.id));
     const row = el('div', { class: 'project-row' }, open, remove);
@@ -175,7 +172,7 @@ function renderProjects() {
 async function deleteProject(projectId) {
   const project = projects.find((item) => item.id === projectId);
   if (!project) return;
-  if (!window.confirm(translate(copy('Hapus proyek “{0}” beserta data dan analisisnya?', projectName(project))))) return;
+  if (!window.confirm(`Delete “${projectName(project)}” and its data and analyses?`)) return;
   const wasActive = activeProjectId === project.id;
   const previousWorkspace = activeProject()?.workspaceId;
   setWorkspaceId(project.workspaceId);
@@ -202,13 +199,13 @@ async function deleteProject(projectId) {
     }
   } catch (error) {
     if (previousWorkspace) setWorkspaceId(previousWorkspace);
-    toast(serverCopy(error.message), true);
+    toast(error.message, true);
   }
 }
 
 async function deleteAllProjects() {
   if (!projects.length) return;
-  if (!window.confirm(translate(copy('Hapus semua {0} proyek beserta data dan analisisnya? Tindakan ini tidak dapat dibatalkan.', projects.length)))) return;
+  if (!window.confirm(`Delete all ${projects.length} projects and their data and analyses? This action cannot be undone.`)) return;
   const remaining = [...projects];
   const previousWorkspace = activeProject()?.workspaceId;
   const demoWorkspaceId = workspace;
@@ -236,20 +233,20 @@ async function deleteAllProjects() {
     if (activeProject()) setWorkspaceId(activeProject().workspaceId);
     else setWorkspaceId(previousWorkspace || demoWorkspaceId);
     renderProjects();
-    toast(copy('Sebagian proyek mungkin sudah terhapus. {0}', serverCopy(error.message)), true);
+    toast(`Some projects may already have been deleted. ${error.message}`, true);
   }
 }
 
 function openProjectDialog(project = null) {
   editingProjectId = project?.id || null;
-  setCopy($('project-dialog-title'), project ? copy('Ubah nama proyek') : copy('Buat proyek baru'));
-  setCopy($('project-dialog-copy'), project
-    ? copy('Perbarui nama proyek Anda.')
-    : copy('Beri nama proyek, lalu tambahkan dataset Anda di halaman Data.'));
+  $('project-dialog-title').textContent = project ? 'Rename project' : 'Create a project';
+  $('project-dialog-copy').textContent = project
+    ? 'Update your project name.'
+    : 'Name your project, then add your dataset on the Data page.';
   const submit = $('project-submit');
-  submit.replaceChildren(...(project ? [] : [icon('plus'), ' ']), copyNode(copy(project ? 'Simpan perubahan' : 'Buat proyek')));
+  submit.replaceChildren(...(project ? [] : [icon('plus'), ' ']), project ? 'Save changes' : 'Create project');
   refreshIcons($('project-submit'));
-  $('project-name').value = project ? translate(projectName(project)) : '';
+  $('project-name').value = project ? projectName(project) : '';
   $('project-dialog-error').hidden = true;
   $('project-dialog').showModal();
   requestAnimationFrame(() => $('project-name').focus());
@@ -275,7 +272,7 @@ async function activateProject(projectId) {
     renderDataset();
     renderProjects();
   } catch (error) {
-    toast(serverCopy(error.message), true);
+    toast(error.message, true);
   }
 }
 
@@ -302,12 +299,12 @@ function openPage(name) {
     else button.removeAttribute('aria-current');
   });
   const [heading, subtitle] = pageCopy[page];
-  setCopy($('page-heading'), copy(heading));
+  $('page-heading').textContent = heading;
   const titledProject = ['analysis', 'data'].includes(page) ? activeProject() : null;
   $('analysis-project-name').hidden = !titledProject;
-  setCopy($('analysis-project-name'), titledProject ? copy('— Proyek: {0}', projectName(titledProject)) : '');
-  setCopy($('page-subtitle'), copy(subtitle));
-  setCopy($('breadcrumb-page'), copy(heading));
+  $('analysis-project-name').textContent = titledProject ? `— Project: ${projectName(titledProject)}` : '';
+  $('page-subtitle').textContent = subtitle;
+  $('breadcrumb-page').textContent = heading;
   if (page === 'analysis') {
     const has = Boolean(state.analysis);
     $('analysis-empty').hidden = has;
@@ -413,39 +410,6 @@ function renderOrbit() {
   )}</g></svg>`;
 }
 
-function applyLanguage(language) {
-  setLanguage(language);
-  document.querySelectorAll('.lang-option').forEach((option) => {
-    const selected = option.dataset.language === currentLanguage;
-    option.classList.toggle('on', selected);
-    option.setAttribute('aria-pressed', selected ? 'true' : 'false');
-  });
-  document.querySelectorAll('.lang-menu').forEach((menu) => { menu.hidden = true; });
-  document.querySelectorAll('.lang-trigger').forEach((button) => button.setAttribute('aria-expanded', 'false'));
-}
-
-function setupLanguageControls() {
-  document.querySelectorAll('.lang-switch').forEach((switcher) => {
-    const trigger = switcher.querySelector('.lang-trigger');
-    const menu = switcher.querySelector('.lang-menu');
-    trigger?.addEventListener('click', () => {
-      const open = menu.hidden;
-      menu.hidden = !open;
-      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    switcher.querySelectorAll('.lang-option').forEach((option) => {
-      option.addEventListener('click', () => applyLanguage(option.dataset.language));
-    });
-  });
-  document.addEventListener('click', (event) => {
-    if (event.target.closest('.lang-switch')) return;
-    document.querySelectorAll('.lang-menu').forEach((menu) => { menu.hidden = true; });
-    document.querySelectorAll('.lang-trigger').forEach((button) => button.setAttribute('aria-expanded', 'false'));
-  });
-  registerStaticCopy();
-  applyLanguage(currentLanguage);
-}
-
 function setupLanding() {
   const demo = async () => {
     await activateDemoProject();
@@ -491,7 +455,7 @@ function setupRail() {
   $('rail-toggle')?.addEventListener('click', () => {
     const expanded = shell.classList.toggle('rail-expanded');
     $('rail-toggle').setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    setCopyAttribute($('rail-toggle'), 'aria-label', copy(expanded ? 'Ringkas sidebar' : 'Perluas sidebar'));
+    $('rail-toggle').setAttribute('aria-label', (expanded ? 'Collapse sidebar' : 'Expand sidebar'));
     $('rail-toggle').replaceChildren(icon(expanded ? 'panel-left-close' : 'panel-left-open'));
     refreshIcons($('rail-toggle'));
   });
@@ -525,13 +489,13 @@ function setupWorkspaceActions() {
     event.preventDefault();
     const name = $('project-name').value.trim();
     if (!name) {
-      setCopy($('project-dialog-error'), copy('Masukkan nama proyek.'));
+      $('project-dialog-error').textContent = 'Enter a project name.';
       $('project-dialog-error').hidden = false;
       return;
     }
     if (editingProjectId) {
       const project = projects.find((item) => item.id === editingProjectId);
-      if (project && name !== translate(projectName(project))) {
+      if (project && name !== projectName(project)) {
         project.name = name;
         project.defaultName = false;
         project.demoStudy = false;
@@ -563,7 +527,6 @@ function setupWorkspaceActions() {
     openPage('analysis');
     openTab('summary');
   });
-  $('glossary-open')?.addEventListener('click', () => $('glossary-dialog').showModal());
   $('analysis-tabs')?.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-tab]');
     if (button) openTab(button.dataset.tab);
@@ -592,9 +555,15 @@ function uploadBody(file, flags = {}) {
 
 function setBusy(value, stage = 0, text = '') {
   busy = value;
-  $('run-state').hidden = !value;
-  $('run-progress').value = stage;
-  setCopy($('run-message'), text);
+  const onAnalysisPage = !$('page-analysis').hidden;
+  const stateId = onAnalysisPage ? 'rerun-state' : 'run-state';
+  const progressId = onAnalysisPage ? 'rerun-progress' : 'run-progress';
+  const messageId = onAnalysisPage ? 'rerun-message' : 'run-message';
+  $('run-state').hidden = !value || onAnalysisPage;
+  $('rerun-state').hidden = !value || !onAnalysisPage;
+  $(stateId).hidden = !value;
+  $(progressId).value = stage;
+  $(messageId).textContent = text;
   $('fasta-drop').setAttribute('aria-disabled', value ? 'true' : 'false');
   document.querySelectorAll('.demo-button').forEach((button) => {
     button.disabled = value;
@@ -612,9 +581,9 @@ function syncRunButton() {
   document.querySelectorAll('#run-analysis, #run-analysis-on-page').forEach((button) => {
     button.disabled = busy;
   });
-  if ($('selection-count')) setCopy($('selection-count'), copy('{0} dari {1} dipilih', selectedCount, availableCount));
-  if ($('analysis-selection-count')) setCopy($('analysis-selection-count'), copy('{0} dari {1} dipilih', selectedCount, availableCount));
-  if ($('selection-summary')) setCopy($('selection-summary'), copy('{0} dari {1} sekuens dipilih', selectedCount, availableCount));
+  if ($('selection-count')) $('selection-count').textContent = `${selectedCount} of ${availableCount} selected`;
+  if ($('analysis-selection-count')) $('analysis-selection-count').textContent = `${selectedCount} of ${availableCount} selected`;
+  if ($('selection-summary')) $('selection-summary').textContent = `${selectedCount} of ${availableCount} sequences selected`;
 }
 
 function updateSequenceSelection(sequence, checked) {
@@ -647,7 +616,7 @@ function renderSequenceOptions() {
         'label',
         {
           class: `sequence-option-${sequence.source === 'upload' ? 'upload' : 'preset'}${checked ? ' on' : ''}`,
-          title: sequence.source === 'upload' ? copy('Diunggah dari halaman Data') : 'Dataset TP53',
+          title: sequence.source === 'upload' ? 'Uploaded from the Data page' : 'TP53 dataset',
           'data-sequence-id': sequence.id,
         },
         checkbox,
@@ -664,11 +633,11 @@ function renderSequenceOptions() {
 
 function sequenceInfo(item) {
   const mass = item.mass == null
-    ? copy('Massa tidak tersedia (residu ambigu)')
-    : copy('Massa {0} kDa', formatCopy((locale) => (item.mass / 1000).toLocaleString(locale, { maximumFractionDigits: 2 })));
+    ? 'Mass unavailable (ambiguous residues)'
+    : `Mass ${(item.mass / 1000).toLocaleString('en-US', { maximumFractionDigits: 2 })} kDa`;
   const composition = Object.entries(item.composition).map(([aa, count]) => aa + ' ' + count).join(', ');
-  const gc = item.gc == null ? [] : [copy('GC {0}', percent(item.gc))];
-  return joinCopy([mass, ...gc, composition], ' · ');
+  const gc = item.gc == null ? [] : [`GC ${percent(item.gc)}`];
+  return [mass, ...gc, composition].join(' · ');
 }
 
 function accessionUrl(accession) {
@@ -689,7 +658,7 @@ function renderDataset() {
     const speciesText = species.querySelector('.species-text');
     const commonName = speciesText.querySelector('strong');
     const organism = speciesText.querySelector('em');
-    const sourceLabel = el('span', { class: `demo-study-label${isDemoSequence ? '' : ' upload-source-label'}` }, copy(isDemoSequence ? 'Studi demo' : 'Unggahan'));
+    const sourceLabel = el('span', { class: `demo-study-label${isDemoSequence ? '' : ' upload-source-label'}` }, (isDemoSequence ? 'Demo study' : 'Uploads'));
     speciesText.replaceChildren(
       el('span', { class: 'dataset-species-name' }, commonName), organism,
     );
@@ -707,7 +676,7 @@ function renderDataset() {
     const summary = el(
       'details',
       { class: 'record-inspect' },
-      el('summary', {}, seq.molecule === 'dna' ? copy('GC & komposisi') : copy('Komposisi & massa'), el('i', { 'data-lucide': 'chevron-down', 'aria-hidden': 'true' })),
+      el('summary', {}, seq.molecule === 'dna' ? 'GC & composition' : 'Composition & mass', el('i', { 'data-lucide': 'chevron-down', 'aria-hidden': 'true' })),
       el('div', {}, sequenceInfo(seq)),
     );
     return [
@@ -724,10 +693,10 @@ function renderDataset() {
   });
   $('dataset-table').replaceChildren(
     shown.length
-      ? table([copy('Spesies / sekuens'), copy('Sumber'), 'Accession', copy('Panjang'), copy('Ringkasan')], rows)
-      : el('p', { class: 'muted padded' }, copy('Dataset tidak tersedia.')),
+      ? table(['Species / sequence', 'Source', 'Accession', 'Length', 'Summary'], rows)
+      : el('p', { class: 'muted padded' }, 'No dataset available.'),
   );
-  setCopy($('dataset-title'), copy('Sekuens tersedia'));
+  $('dataset-title').textContent = 'Available sequences';
   syncRunButton();
 }
 
@@ -736,7 +705,7 @@ function renderUploads() {
     ...(demoMode ? [] : uploads).map((seq) => {
       const remove = el(
         'button',
-        { type: 'button', class: 'icon-button', 'aria-label': copy('Hapus {0}', seq.label) },
+        { type: 'button', class: 'icon-button', 'aria-label': `Remove ${seq.label}` },
         icon('close'),
       );
       remove.addEventListener('click', async () => {
@@ -748,7 +717,7 @@ function renderUploads() {
           renderSequenceOptions();
           renderDataset();
         } catch (error) {
-          message('data-upload-message', serverCopy(error.message), true);
+          message('data-upload-message', error.message, true);
         }
       });
       return el(
@@ -757,7 +726,7 @@ function renderUploads() {
         el(
           'span',
           { title: sequenceInfo(seq) },
-          `${translate(speciesLabel(seq))} · ${seq.accession} · ${seq.length} ${seq.molecule === 'dna' ? 'nt' : 'aa'}`,
+          `${speciesLabel(seq)} · ${seq.accession} · ${seq.length} ${seq.molecule === 'dna' ? 'nt' : 'aa'}`,
         ),
         remove,
       );
@@ -771,12 +740,12 @@ function renderUploads() {
 async function uploadFasta(file, aligned = false, fromText = false) {
   if (!file || busy) return;
   if (demoMode && !aligned) {
-    message('data-upload-message', copy('Mode demo hanya memakai lima sekuens TP53 bawaan.'), true);
+    message('data-upload-message', 'The demo uses the five built-in TP53 sequences.', true);
     return;
   }
   const slot = aligned ? 'msa-message' : 'data-upload-message';
-  message(slot, copy('Membaca {0}…', file.name));
-  setBusy(true, 1, copy('Memvalidasi FASTA…'));
+  message(slot, `Reading ${file.name}…`);
+  setBusy(true, 1, 'Validating FASTA…');
   try {
     if (aligned && state.analysis) {
       const meta = await api(`/analyses/${state.analysis.analysis.id}/msa/upload`, {
@@ -784,14 +753,14 @@ async function uploadFasta(file, aligned = false, fromText = false) {
         body: uploadBody(file),
       });
       await openAnalysis(meta.id);
-      message(slot, copy('MSA {0} dimuat.', file.name));
+      message(slot, `MSA ${file.name} loaded.`);
       openSection('msa');
     } else {
       if (aligned) {
         const response = await api('/alignments/upload', { method: 'POST', body: uploadBody(file) });
         await openAnalysis(response.id);
         openSection('msa');
-        message(slot, copy('MSA {0} dimuat.', file.name));
+        message(slot, `MSA ${file.name} loaded.`);
       } else {
         const result = await api('/datasets/upload', {
           method: 'POST',
@@ -802,15 +771,15 @@ async function uploadFasta(file, aligned = false, fromText = false) {
         uploads = [...next.values()];
         result.sequences.forEach((sequence) => selectedSequenceIds.add(sequence.id));
         if (fromText) $('fasta-text').value = '';
-        message(slot, copy('{0} sekuens dibaca dari {1}.', result.sequences.length, file.name));
+        message(slot, `Read ${result.sequences.length} sequences from ${file.name}.`);
         renderUploads();
         renderSequenceOptions();
         renderDataset();
       }
     }
   } catch (error) {
-    message(slot, serverCopy(error.message), true);
-    toast(serverCopy(error.message), true);
+    message(slot, error.message, true);
+    toast(error.message, true);
   } finally {
     setBusy(false);
   }
@@ -829,23 +798,28 @@ async function run() {
     if (sequence_ids.length < 3) throw new Error('MIN_SEQUENCES');
     const presetIds = new Set(presets.map((sequence) => sequence.id));
     const mode = sequence_ids.every((id) => presetIds.has(id)) ? 'preset' : 'upload_query';
-    setBusy(true, 1, copy('Memeriksa sekuens…'));
+    setBusy(true, 1, 'Checking sequences…');
     if (showInlineStatus) message(statusId);
-    setBusy(true, 2, copy('Menyiapkan alignment dan konservasi…'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    setBusy(true, 2, 'Aligning sequences…');
     let meta = await api('/analyses', { method: 'POST', body: { mode, sequence_ids } });
+    if (meta.status === 'pending' || meta.status === 'running') {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      setBusy(true, 2, 'Calculating conservation and comparisons…');
+    }
     while (['pending', 'running'].includes(meta.status)) {
-      await new Promise((resolve) => setTimeout(resolve, 450));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       meta = await api(`/analyses/${meta.id}`);
     }
-    if (meta.status === 'error') throw new Error(meta.error?.message || 'Analisis gagal.');
-    setBusy(true, 3, copy('Membuka hasil dan visualisasi…'));
+    if (meta.status === 'error') throw new Error(meta.error?.message || 'Analysis failed.');
+    setBusy(true, 3, 'Preparing results and visualizations…');
     await openAnalysis(meta.id);
-    toast(copy('Analisis selesai.'));
+    toast('Analysis complete.');
     openSection(selectedTab ?? 'summary');
   } catch (error) {
     const errorText = error.message === 'MIN_SEQUENCES'
-      ? copy('Pilih minimal tiga sekuens untuk menjalankan alignment multisekuens.')
-      : serverCopy(error.message);
+      ? 'Select at least three sequences to run a multiple sequence alignment.'
+      : error.message;
     if (showInlineStatus) message(statusId, errorText, true);
     toast(errorText, true);
   } finally {
@@ -893,7 +867,7 @@ function blastDetails(hit) {
         el(
           'p',
           { class: 'muted' },
-          copy('Kolom gap HSP pada query {0} · pada hit {1}', hsp.query_gap_columns.join(', ') || '—', hsp.hit_gap_columns.join(', ') || '—'),
+          `HSP gap columns in query ${hsp.query_gap_columns.join(', ') || '—'} · in hit ${hsp.hit_gap_columns.join(', ') || '—'}`,
         ),
         pre,
       ),
@@ -907,12 +881,12 @@ function renderBlast(reset = false) {
   $('blast-filters').hidden = !blast;
   const box = $('blast-content');
   if (!blast) {
-    setCopy($('blast-meta'), '');
+    $('blast-meta').textContent = '';
     box.replaceChildren(
       el('div', { class: 'blast-empty-state' },
-        el('strong', {}, copy('Belum ada hasil BLAST untuk analisis ini.')),
-        el('p', { class: 'muted' }, copy('BLAST memerlukan hasil blastp XML. Unggah XML untuk melihat homolog.')),
-        el('p', { class: 'muted' }, copy('Contoh hasil BLAST tersedia untuk lima sekuens TP53 demo bawaan.')),
+        el('strong', {}, 'No BLAST results are available for this analysis.'),
+        el('p', { class: 'muted' }, 'BLAST needs a blastp XML result file. Upload an XML file to view homologs.'),
+        el('p', { class: 'muted' }, 'Sample BLAST results are available for the five built-in TP53 demo sequences.'),
       ),
     );
     return;
@@ -931,7 +905,7 @@ function renderBlast(reset = false) {
     .sort((a, b) =>
       sort === 'evalue' ? a.evalue - b.evalue || b.bit_score - a.bit_score : b[sort] - a[sort],
     );
-  setCopy($('blast-meta'), copy('{0} · {1} · {2} dari {3} hit', blast.version || blast.program, blast.sample ? copy('Contoh terhadap lima sekuens TP53') : blast.filename, hits.length, query.hits.length));
+  $('blast-meta').textContent = `${blast.version || blast.program} · ${blast.sample ? 'Sample against five TP53 sequences' : blast.filename} · ${hits.length} of ${query.hits.length} hits`;
   const rows = hits
     .slice(0, 250)
     .map((hit) => [
@@ -956,13 +930,13 @@ function renderBlast(reset = false) {
     ? el(
         'div',
         { class: 'table-wrap bounded' },
-        table([copy('Aksesi'), copy('Organisme'), copy('Identitas HSP'), copy('Cakupan'), 'E-value', 'Bit score', 'Gap'], rows),
+        table(['Accession', 'Organism', 'HSP identity', 'Coverage', 'E-value', 'Bit score', 'Gap'], rows),
       )
-    : el('p', { class: 'muted' }, copy('Tidak ada hit yang cocok.'));
-  const drill = el('label', { class: 'field', style: 'margin-top:9px;max-width:360px' }, copy('Detail HSP'));
+    : el('p', { class: 'muted' }, 'No matching hits.');
+  const drill = el('label', { class: 'field', style: 'margin-top:9px;max-width:360px' }, 'HSP details');
   const select = el(
     'select',
-    { 'aria-label': copy('Pilih hit untuk detail HSP') },
+    { 'aria-label': 'Select a hit for HSP details' },
     ...hits.slice(0, 250).map((hit, i) => el('option', { value: i }, `${hit.accession} · ${hit.organism}`)),
   );
   const detail = el('div');
@@ -974,7 +948,7 @@ function renderBlast(reset = false) {
   box.replaceChildren(
     results,
     ...(hits.length > 250
-      ? [el('p', { class: 'muted' }, copy('250 hit ditampilkan. Gunakan pencarian untuk mempersempit hasil.'))]
+      ? [el('p', { class: 'muted' }, 'Showing 250 hits. Search to narrow the results.')]
       : []),
     ...(hits.length ? [drill, detail] : []),
   );
@@ -983,16 +957,16 @@ function renderBlast(reset = false) {
 async function uploadBlast(file) {
   if (!file || !state.analysis) return;
   const id = state.analysis.analysis.id;
-  message('blast-message', copy('Membaca BLAST XML…'));
+  message('blast-message', 'Reading BLAST XML…');
   try {
     const blast = await api(`/analyses/${id}/blast`, { method: 'POST', body: uploadBody(file) });
     if (state.analysis?.analysis.id !== id) return;
     state.analysis.blast = blast;
-    message('blast-message', copy('{0} tersimpan dalam analisis.', file.name));
+    message('blast-message', `Saved ${file.name} in the analysis.`);
     renderBlast(true);
     openTab('blast');
   } catch (error) {
-    message('blast-message', serverCopy(error.message), true);
+    message('blast-message', error.message, true);
   }
 }
 
@@ -1017,7 +991,7 @@ function renderPairIdentities(result) {
     });
   });
   pairs.sort((left, right) => (right.identity ?? 0) - (left.identity ?? 0));
-  const label = (index) => result.sequences[index] ? sequenceLabel(result.sequences[index]) : copy('Sekuens {0}', index + 1);
+  const label = (index) => result.sequences[index] ? sequenceLabel(result.sequences[index]) : `Sequence ${index + 1}`;
   if (!pairs.length) {
     $('summary-pairs').replaceChildren();
     return;
@@ -1025,7 +999,7 @@ function renderPairIdentities(result) {
   const openBtn = el(
     'button',
     { type: 'button', class: 'btn-link', style: 'justify-self:start;background:none;border:0;padding:4px 0;color:var(--accent);font:600 .86rem/1.2 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px' },
-    copy('Buka alignment →'),
+    'Open alignment →',
   );
   openBtn.addEventListener('click', () => {
     openTab('alignment');
@@ -1041,10 +1015,10 @@ function renderPairIdentities(result) {
         el(
           'div',
           { class: 'pair-summary' },
-          el('div', { class: 'pair-head' }, el('span', {}, copy('{0} ↔ {1}', label(a), label(b)))),
+          el('div', { class: 'pair-head' }, el('span', {}, `${label(a)} ↔ ${label(b)}`)),
           el('b', {}, percent(identity)),
           el('div', { class: 'pair-track' }, el('i', { class: 'pair-fill', style: `width:${(identity ?? 0) * 100}%` })),
-          el('small', {}, copy('Identitas sepanjang pasangan {0}', percent(alignment))),
+          el('small', {}, `Pairwise alignment identity ${percent(alignment)}`),
         ),
       ),
     ),
@@ -1054,9 +1028,9 @@ function renderPairIdentities(result) {
 
 function renderSummaryDonut(result) {
   const groups = [
-    { key: 'identik', label: copy('Identik'), color: '#55b88b', count: 0 },
-    { key: 'variabel', label: copy('Bervariasi'), color: '#9fb6c9', count: 0 },
-    { key: 'gap', label: copy('Gap dominan'), color: '#e9b32f', count: 0 },
+    { key: 'identik', label: 'Identical', color: '#55b88b', count: 0 },
+    { key: 'variabel', label: 'Variable', color: '#9fb6c9', count: 0 },
+    { key: 'gap', label: 'Gap-dominated', color: '#e9b32f', count: 0 },
   ];
   for (const column of result.columns) {
     if (column.col_class === 'identical' || column.col_class === 'identical_except_gap') groups[0].count++;
@@ -1073,7 +1047,7 @@ function renderSummaryDonut(result) {
   const donut = $('summary-donut');
   donut.style.background = `conic-gradient(${stops.join(',')})`;
   donut.replaceChildren(
-    el('b', {}, el('strong', {}, String(result.columns.length)), copy('kolom')),
+    el('b', {}, el('strong', {}, String(result.columns.length)), 'columns'),
   );
   $('summary-legend').replaceChildren(
     ...groups.map((group) =>
@@ -1103,12 +1077,12 @@ function renderSummaryWindows(threshold = 0.8) {
   if (start != null) runs.push([start, columns.length]);
   const target = $('summary-windows');
   if (!runs.length) {
-    target.replaceChildren(el('p', { class: 'muted' }, copy('Tidak ada wilayah yang melampaui ambang ini.')));
+    target.replaceChildren(el('p', { class: 'muted' }, 'No regions exceed this threshold.'));
     return;
   }
   target.replaceChildren(
     ...runs.slice(0, 8).map(([from, to]) => {
-      const chip = el('button', { type: 'button', class: 'chip neutral' }, copy('Kolom {0}–{1}', from, to));
+      const chip = el('button', { type: 'button', class: 'chip neutral' }, `Columns ${from}–${to}`);
       chip.addEventListener('click', () => {
         selectRange([from, to]);
         focusColumn(from, 'summary');
@@ -1117,7 +1091,7 @@ function renderSummaryWindows(threshold = 0.8) {
       return chip;
     }),
     ...(runs.length > 8
-      ? [el('span', { class: 'muted' }, copy('+{0} wilayah lain', runs.length - 8))]
+      ? [el('span', { class: 'muted' }, `+${runs.length - 8} more regions`)]
       : []),
   );
 }
@@ -1128,17 +1102,17 @@ function renderSummary() {
   const { summary, columns } = result;
   const identicalShare = summary.aln_length ? summary.fully_identical_columns / summary.aln_length : 0;
   $('summary-metrics').replaceChildren(
-    metricCard(copy('Sekuens'), String(summary.n_seq), methodNames[summary.method] || copy('Alignment lokal'), 'layers'),
-    metricCard(copy('Panjang alignment'), copy('{0} kolom', summary.aln_length), copy('{0} sel', displayCount(summary.n_seq * summary.aln_length)), 'grid'),
-    metricCard(copy('Kolom identik'), percent(identicalShare), copy('{0} kolom penuh', summary.fully_identical_columns), 'chart'),
-    metricCard(copy('Identitas DBD'), percent(summary.mean_identity_dbd), copy('Domain pengikat DNA'), 'activity'),
+    metricCard('Sequences', String(summary.n_seq), methodNames[summary.method] || 'Local alignment', 'layers'),
+    metricCard('Alignment length', `${summary.aln_length} columns`, `${displayCount(summary.n_seq * summary.aln_length)} cells`, 'grid'),
+    metricCard('Identical columns', percent(identicalShare), `${summary.fully_identical_columns} fully identical columns`, 'chart'),
+    metricCard('DBD identity', percent(summary.mean_identity_dbd), 'DNA-binding domain', 'activity'),
   );
   refreshIcons($('summary-metrics'));
   renderPairIdentities(result);
   renderSummaryDonut(result);
   renderSummaryWindows(Number(document.querySelector('[data-summary-threshold][aria-pressed="true"]')?.dataset.summaryThreshold || 0.8));
   $('summary-insights').replaceChildren(
-    ...result.insights.map((text) => el('p', { class: 'muted' }, serverCopy(text))),
+    ...result.insights.map((text) => el('p', { class: 'muted' }, text)),
   );
 }
 
@@ -1186,18 +1160,18 @@ function renderTripletRanks() {
     el(
       'p',
       { class: 'muted subcopy' },
-      copy('{0} kombinasi · Skor = rerata identitas pasangan dan fraksi kolom identik bertiga.', displayCount(ranks.length)),
+      `${displayCount(ranks.length)} combinations · Score averages pairwise identity and the fraction of columns identical across all three.`,
     ),
     el(
       'div',
       { class: 'table-wrap bounded' },
       table(
-        [copy('Peringkat'), copy('Spesies / sekuens'), copy('Identik bertiga'), copy('Identitas pasangan'), copy('Skor')],
+        ['Rank', 'Species / sequence', 'All three identical', 'Pairwise identity', 'Score'],
         ranks.map((item, index) => {
           const use = el(
             'button',
             { type: 'button', class: 'text-button ranking-button' },
-            joinCopy(item.indices.map((i) => sequenceLabel(sequences[i])), ' · '),
+            item.indices.map((i) => sequenceLabel(sequences[i])).join(' · '),
           );
           use.addEventListener('click', () => {
             state.selected = [...item.indices];
@@ -1228,17 +1202,17 @@ function displayTrio(trio) {
   const sequences = state.analysis.sequences;
   const labels = trio.indices.map((i) => sequenceLabel(sequences[i]));
   const closest = trio.closest.map(
-    (pair) => copy('{0} ({1})', joinCopy(pair.indices.map((i) => sequenceLabel(sequences[i])), '–'), percent(pair.identity)),
+    (pair) => `${pair.indices.map((i) => sequenceLabel(sequences[i])).join('–')} (${percent(pair.identity)})`,
   );
   const map = el('div', {
     class: 'trio-map',
-    'aria-label': copy('Peta kesamaan triplet. Pilih segmen untuk melompat ke MSA.'),
+    'aria-label': 'Triplet similarity map. Select a segment to jump to the MSA.',
   });
   for (let i = 0; i < trio.categories.length; ) {
     const category = trio.categories[i];
     let end = i + 1;
     while (trio.categories[end] === category) end++;
-    const label = copy('{0} · Kolom triplet {1}–{2}', categoryNames[category], i + 1, end);
+    const label = `${categoryNames[category]} · Triplet columns ${i + 1}–${end}`;
     const global = trio.columns.slice(i, end).find((value) => value != null);
     const part = el('button', {
       type: 'button',
@@ -1259,7 +1233,7 @@ function displayTrio(trio) {
     ),
   );
   const pairs = trio.pairs.map((pair) => [
-    joinCopy(pair.indices.map((i) => sequenceLabel(sequences[i])), '–'),
+    pair.indices.map((i) => sequenceLabel(sequences[i])).join('–'),
     percent(pair.identity),
     percent(pair.identity_alignment),
     percent(pair.similarity),
@@ -1294,10 +1268,10 @@ function displayTrio(trio) {
     el(
       'section',
       { class: 'analysis-detail' },
-      el('h3', {}, copy('{0} ({1})', title, rows.length)),
+      el('h3', {}, `${title} (${rows.length})`),
       rows.length
         ? el('div', { class: 'table-wrap bounded' }, table(headers, rows))
-        : el('p', { class: 'muted' }, copy('Tidak ada posisi untuk kategori ini.')),
+        : el('p', { class: 'muted' }, 'No positions in this category.'),
     );
   $('triplet-body').replaceChildren(
     el(
@@ -1306,17 +1280,17 @@ function displayTrio(trio) {
       el(
         'strong',
         {},
-        copy('{0} / {1} kolom identik ({2})', trio.identical_all, trio.length, percent(trio.identical_fraction)),
+        `${trio.identical_all} / ${trio.length} identical columns (${percent(trio.identical_fraction)})`,
       ),
       el(
         'div',
         {},
-        copy('Pasangan terdekat: {0} · Identitas rata-rata terendah: {1}.', joinCopy(closest, ', '), joinCopy(trio.outliers.map((i) => sequenceLabel(sequences[i])), ', ')),
+        `Closest pairs: ${closest.join(', ')} · Lowest average identity: ${trio.outliers.map((i) => sequenceLabel(sequences[i])).join(', ')}.`,
       ),
       el(
         'div',
         {},
-        copy('{0} kolom gap bersama · {1}', trio.shared_gaps.length, trio.realigned ? copy('Alignment khusus triplet') : copy('Subset alignment global')),
+        `${trio.shared_gaps.length} shared gap columns · ${trio.realigned ? 'Triplet-specific alignment' : 'Global alignment subset'}`,
       ),
     ),
     map,
@@ -1326,18 +1300,18 @@ function displayTrio(trio) {
       { class: 'table-wrap space-top' },
       table(
         [
-          copy('Pasangan'),
-          copy('Identitas non-gap'),
-          copy('Identitas sepanjang pasangan'),
-          copy('Kemiripan BLOSUM62'),
-          copy('Identik khusus pasangan'),
+          'Pair',
+          'Non-gap identity',
+          'Identity across the pairwise alignment',
+          'BLOSUM62 similarity',
+          'Identical only in this pair',
         ],
         pairs,
       ),
     ),
-    comparisonSection(copy('Rentang identik bertiga'), [copy('Kolom triplet'), ...labels], ranges),
-    comparisonSection(copy('Segmen gap'), [copy('Sekuens'), copy('Kolom triplet'), copy('Panjang'), copy('Setelah residu'), copy('Letak')], gapRows),
-    comparisonSection(copy('Posisi berbeda'), [copy('Kolom MSA global'), ...labels, 'Status', copy('Wilayah')], differences),
+    comparisonSection('Ranges identical across all three', ['Triplet columns', ...labels], ranges),
+    comparisonSection('Gap segments', ['Sequences', 'Triplet columns', 'Length', 'After residue', 'Location'], gapRows),
+    comparisonSection('Differing positions', ['Global MSA column', ...labels, 'Status', 'Region'], differences),
   );
 }
 
@@ -1347,10 +1321,10 @@ async function loadTriplet() {
   state.trio = null;
   $('triplet-body').replaceChildren();
   if (state.selected.length !== 3) {
-    message('triplet-message', copy('{0} dari 3 sekuens dipilih.', state.selected.length));
+    message('triplet-message', `${state.selected.length} of 3 sequences selected.`);
     return;
   }
-  message('triplet-message', copy('Menghitung perbandingan…'));
+  message('triplet-message', 'Calculating comparison…');
   try {
     const trio = await api(`/analyses/${analysis.analysis.id}/triplet`, {
       method: 'POST',
@@ -1364,7 +1338,7 @@ async function loadTriplet() {
     message('triplet-message');
     displayTrio(trio);
   } catch (error) {
-    if (token === tripletVersion) message('triplet-message', serverCopy(error.message), true);
+    if (token === tripletVersion) message('triplet-message', error.message, true);
   }
 }
 
@@ -1447,10 +1421,10 @@ function setupWorkspaceControls() {
   $('fasta-text-submit').addEventListener('click', () => {
     const text = $('fasta-text').value.trim();
     if (!text) {
-      message('data-upload-message', copy('Tempel teks FASTA terlebih dahulu.'), true);
+      message('data-upload-message', 'Paste FASTA text first.', true);
       return;
     }
-    uploadFasta(new File([text], 'sekuens-tempel.fasta', { type: 'text/plain' }), false, true);
+    uploadFasta(new File([text], 'pasted-sequences.fasta', { type: 'text/plain' }), false, true);
   });
   setupFileDrop('blast-drop', 'blast-file', uploadBlast);
   $('msa-upload').addEventListener('click', () => $('msa-file').click());
@@ -1468,7 +1442,6 @@ function setupWorkspaceControls() {
 
 async function boot() {
   refreshIcons();
-  setupLanguageControls();
   renderOrbit();
   setupLanding();
   setupRail();
@@ -1490,9 +1463,9 @@ async function boot() {
     renderDataset();
     renderUploads();
   } catch (error) {
-    toast(serverCopy(error.message), true);
+    toast(error.message, true);
   }
   renderProjects();
 }
 
-boot().catch((error) => toast(serverCopy(error.message), true));
+boot().catch((error) => toast(error.message, true));

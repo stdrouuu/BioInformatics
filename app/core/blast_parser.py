@@ -83,7 +83,7 @@ def parse_blast_xml(raw, organisms=None):
                     if organism
                     else os_tag.group(1)
                     if os_tag
-                    else organisms.get(accession, "Tidak tercantum")
+                    else organisms.get(accession, "Not listed")
                 )
                 query["hits"].append(
                     {
@@ -106,5 +106,5 @@ def parse_blast_xml(raw, organisms=None):
     except (ParseError, DefusedXmlException, ValueError, OverflowError) as exc:
         raise AnalysisError(
             "INVALID_BLAST_XML",
-            "File tidak terbaca sebagai BLAST XML klasik. Ekspor kembali hasil BLAST menggunakan format XML.",
+            "The file could not be read as classic BLAST XML. Export the BLAST results again in XML format.",
         ) from exc
