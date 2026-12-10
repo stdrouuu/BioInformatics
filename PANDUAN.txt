@@ -1,0 +1,37 @@
+BIO53 - PANDUAN MENJALANKAN DARI ZIP DI WINDOWS
+
+Aplikasi bioinformatika satu halaman untuk membandingkan protein p53 dari manusia, simpanse, mencit, tikus, dan sapi. Python menghitung alignment, identitas, gap, konservasi, anotasi, dan perbandingan triplet. SQLite menyimpan data dan hasil per workspace browser.
+
+1. Siapkan proyek
+
+1. Ekstrak ZIP GitHub dengan Extract All.
+2. Buka folder hasil ekstrak yang berisi run.bat, requirements.txt, serta folder app dan data.
+3. Siapkan Python 3.11 atau lebih baru yang bisa dipanggil dengan perintah python, dan browser yang mendukung WebGL untuk penampil struktur 3D. Koneksi internet diperlukan saat instalasi dependensi pertama.
+
+2. Jalankan server
+
+Klik dua kali run.bat. Pada peluncuran pertama, skrip membuat virtual environment .venv dan memasang dependensi. Biarkan jendela server terbuka selama menggunakan Bio53.
+
+Jika peluncuran lewat run.bat gagal, buka PowerShell di folder proyek dan jalankan perintah berikut satu per satu. Jika .venv sudah ada, mulai dari perintah kedua.
+
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8014
+
+3. Buka dan coba demo
+
+1. Setelah server berjalan, buka Bio53 (http://127.0.0.1:8014/) di browser. Server menyiapkan database SQLite dan data contoh secara otomatis.
+2. Klik Try TP53 Demo Study, lalu klik Run analysis di halaman Data.
+3. Setelah analisis selesai, hasil demo menampilkan lima sekuens protein p53 dengan alignment sepanjang 404 kolom.
+
+Setelah dependensi terpasang, analisis demo dan kedua struktur 3D dapat digunakan secara offline. Beberapa ikon yang dimuat dari CDN mungkin tidak muncul. Antarmuka API tersedia di Swagger (http://127.0.0.1:8014/docs).
+
+Untuk menghentikan server, tekan Ctrl+C di terminal atau tutup jendela run.bat.
+
+Jika ada kendala
+
+- Jika python tidak dikenali, pastikan Python sudah terpasang dan tersedia di PATH, lalu buka ulang terminal.
+- Jika instalasi dependensi terputus, pastikan internet tersambung dan ulangi perintah pip install dari langkah 2 sebelum menyalakan server.
+- Jika port 8014 sudah dipakai, tutup server Bio53 yang masih aktif atau jalankan perintah Uvicorn di langkah 2 dengan --port 8015. Untuk port 8015, buka http://127.0.0.1:8015/ dan gunakan http://127.0.0.1:8015/docs untuk Swagger.
+
+Lihat README.md untuk alur penggunaan lanjutan serta sumber data dan metode.
