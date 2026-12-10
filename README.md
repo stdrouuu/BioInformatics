@@ -2,6 +2,9 @@
 
 Aplikasi bioinformatika satu halaman untuk membandingkan protein p53 dari manusia, simpanse, mencit, tikus, dan sapi. Python menghitung alignment, identitas, gap, konservasi, anotasi, dan perbandingan triplet. SQLite menyimpan data dan hasil per workspace browser.
 
+<img width="1901" height="984" alt="Screenshot 2026-12-10 174742" src="https://github.com/user-attachments/assets/77b71513-b721-49a3-8eca-8765ea3a7ea8" />
+
+
 ## Panduan menjalankan dari ZIP di Windows
 
 ### 1. Siapkan proyek
